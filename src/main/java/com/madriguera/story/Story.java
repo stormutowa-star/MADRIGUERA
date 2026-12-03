@@ -1872,6 +1872,12 @@ public final class Story {
      * Se mira cada segundo porque su entidad solo existe cuando su chunk esta cargado (se acuesta en cuanto aparece).
      */
     private static void rumaSystem(ServerLevel sl, BurrowData d) {
+        // el abuelo y Pipo siguen guardados en el chunk de la madriguera y onJoin no siempre frena a los que se cargan del
+        // disco: cualquier nutria que la historia no conozca se va en cuanto se carga
+        for (NutriaEntity o : sl.getEntities(Reg.NUTRIA, o -> !Arrays.asList(d.otters).contains(o.getUUID()) && !o.getUUID().equals(d.pardo))) {
+            o.stopRiding();
+            o.discard();
+        }
         int e = W.actor(Burrow.MOTHER);
         if (e < 0 || !(sl.getEntity(W.uuid[e]) instanceof NutriaEntity n)) {
             return;
