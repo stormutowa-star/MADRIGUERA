@@ -170,7 +170,8 @@ public final class Story {
         }
         BurrowData d = BurrowData.get(sl);
         UUID u = en.getUUID();
-        if (d.built() && !u.equals(d.girl) && !u.equals(d.iker) && !u.equals(d.anselmo) && !u.equals(d.pardo) && !Arrays.asList(d.otters).contains(u)) {
+        boolean gone = d.phase >= Phase.POD && en instanceof NutriaEntity n && (n.role() == Burrow.ELDER || n.role() == Burrow.KID);
+        if (d.built() && (gone || !u.equals(d.girl) && !u.equals(d.iker) && !u.equals(d.anselmo) && !u.equals(d.pardo) && !Arrays.asList(d.otters).contains(u))) {
             e.setCanceled(true);
         }
     }
@@ -565,6 +566,10 @@ public final class Story {
         }
         if (d.phase == Phase.END4 && d.t > Script.SPIT_AT + 100 && d.podY == Integer.MIN_VALUE) {
             d.t = 1880; // partida guardada al final del capitulo 4 (antes de existir el 5): que empiece el capitulo 5
+        }
+        if (d.phase >= Phase.POD) {
+            d.otters[Burrow.ELDER] = null;
+            d.otters[Burrow.KID] = null;
         }
         for (int role = 0; role < 3; role++) {
             if (d.otters[role] == null) {
@@ -1872,9 +1877,13 @@ public final class Story {
      * Se mira cada segundo porque su entidad solo existe cuando su chunk esta cargado (se acuesta en cuanto aparece).
      */
     private static void rumaSystem(ServerLevel sl, BurrowData d) {
-        // el abuelo y Pipo siguen guardados en el chunk de la madriguera y onJoin no siempre frena a los que se cargan del
-        // disco: cualquier nutria que la historia no conozca se va en cuanto se carga
-        for (NutriaEntity o : sl.getEntities(Reg.NUTRIA, o -> !Arrays.asList(d.otters).contains(o.getUUID()) && !o.getUUID().equals(d.pardo))) {
+        // desde el capitulo 5 el abuelo y Pipo no existen: se borran por rol (no por UUID, que podia volver a quedar apuntado)
+        // y tambien cualquier nutria que la historia no conozca
+        if (d.otters[Burrow.ELDER] != null || d.otters[Burrow.KID] != null || W.actor(Burrow.ELDER) >= 0 || W.actor(Burrow.KID) >= 0) {
+            emptyBurrow(sl, d);
+        }
+        for (NutriaEntity o : sl.getEntities(Reg.NUTRIA, o -> o.role() == Burrow.ELDER || o.role() == Burrow.KID
+            || !Arrays.asList(d.otters).contains(o.getUUID()) && !o.getUUID().equals(d.pardo))) {
             o.stopRiding();
             o.discard();
         }
@@ -2596,6 +2605,9 @@ public final class Story {
      * El UUID se apunta antes de que entre al mundo: onJoin solo deja pasar a los actores conocidos.
      */
     private static Mob spawnActorAt(ServerLevel sl, BurrowData d, int role, Vec3 at) {
+        if (d.phase >= Phase.POD && (role == Burrow.ELDER || role == Burrow.KID)) {
+            return null; // el abuelo se ha llevado a Pipo: ya no estan en la madriguera
+        }
         Mob m = role == Burrow.GIRL ? Reg.MUCHACHA.create(sl) : role == Burrow.IKER ? Reg.IKER.create(sl)
             : role == Burrow.ANSELMO ? Reg.ANSELMO.create(sl) : Reg.NUTRIA.create(sl);
         if (m == null) {
