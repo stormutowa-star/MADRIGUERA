@@ -259,21 +259,28 @@ def otter(seed, base, dark, cream, extra):
         return (0, 0, 0, 0)
     P.box(32, 37, 2, 2, 0, {'front': flower}, fur=False)
 
-    # cresta de super saiyajin (NutriaModel "ssj"): zona libre 40..64 x 40..64, dorado que se aclara hacia la punta
+    # pelaje erizado (NutriaModel.fur, solo en la cinematica): zona libre 40..64 x 40..64 en tres franjas de 8 filas,
+    # raiz (v 40), medio (v 48) y punta (v 56), cada una de un tono, que se aclara hacia la punta como el pelo de verdad.
+    # Transformado (ssj_hair): dorado del super saiyajin de DMZ; si no, el propio pelo de la nutria (se eriza aun castano)
     hair = extra.get('ssj_hair')
     if hair:
-        tip = mix(hair, (255, 250, 228), 0.8)
-        P.fill((40 * S, 40 * S, 24 * S, 24 * S), lambda lx, ly, px, py: mix(mul(hair, 0.86), tip, (1 - (py % (3 * S)) / (3 * S)) * 0.8))
+        bands = (mix(base, hair, 0.35), hair, mix(hair, (255, 250, 228), 0.75))
+    else:
+        bands = (mix(base, dark, 0.3), base, mix(base, cream, 0.35))
+    if extra.get('fur'):
+        for i, c in enumerate(bands):
+            P.fill((40 * S, (40 + 8 * i) * S, 24 * S, 8 * S), lambda lx, ly, px, py, c=c: c)
     return P.img
 
 
 def otters():
     otter(1, (112, 94, 78), (74, 61, 50), (206, 198, 182),
-          {'scarf': ((62, 118, 72), (214, 204, 172)), 'glasses': (201, 162, 58), 'brows': (236, 236, 230)}
+          {'scarf': ((62, 118, 72), (214, 204, 172)), 'glasses': (201, 162, 58), 'brows': (236, 236, 230), 'fur': True}
           ).save(path('textures', 'entity', 'nutria_abuelo.png'))
     # el abuelo transformado: pelo #FFE89E y ojos #00FFFF (los colores del super saiyajin de DMZ); sin gafas (se las guarda)
     otter(1, (240, 206, 104), (212, 166, 62), (255, 240, 196),
-          {'scarf': ((62, 118, 72), (214, 204, 172)), 'brows': (255, 232, 158), 'ssj_eye': (0, 255, 255), 'ssj_hair': (255, 232, 158)}
+          {'scarf': ((62, 118, 72), (214, 204, 172)), 'brows': (255, 232, 158), 'ssj_eye': (0, 255, 255), 'ssj_hair': (255, 232, 158),
+           'fur': True}
           ).save(path('textures', 'entity', 'nutria_abuelo_ssj.png'))
     otter(2, (128, 82, 48), (86, 54, 32), (232, 208, 170),
           {'kerchief': (184, 58, 58), 'blush': (230, 120, 120)}
@@ -281,6 +288,10 @@ def otters():
     otter(3, (146, 100, 60), (104, 70, 42), (242, 222, 190),
           {'scarf': ((226, 178, 50), (190, 62, 52)), 'blush': (235, 130, 120)}
           ).save(path('textures', 'entity', 'nutria_cria.png'))
+    # Lia Pardo (capitulo 5): pardo grisaceo, como su apellido, y una bufanda azul que le queda grande
+    otter(4, (124, 108, 92), (84, 72, 62), (218, 208, 190),
+          {'scarf': ((58, 86, 150), (196, 188, 160)), 'blush': (214, 140, 132)}
+          ).save(path('textures', 'entity', 'nutria_pardo.png'))
 
 
 # ====================================================================== Nerea (MuchachaModel, misma tabla de UV)

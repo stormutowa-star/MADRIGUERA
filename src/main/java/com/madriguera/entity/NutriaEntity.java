@@ -25,10 +25,12 @@ import net.minecraft.world.level.Level;
 
 /**
  * Nutria que habla. No decide nada por si misma: la historia (StoryEcs) le dice adonde ir y cuando hablar.
- * Rol 0 = abuelo Bigotes, 1 = mama Ruma, 2 = Pipo (la cria).
+ * Rol 0 = abuelo Bigotes, 1 = mama Ruma, 2 = Pipo (la cria), 9 = Lia Pardo (la nutria del valle, capitulo 5).
  */
 public class NutriaEntity extends PathfinderMob {
     private static final EntityDataAccessor<Integer> ROLE = SynchedEntityData.defineId(NutriaEntity.class, EntityDataSerializers.INT);
+    /** El rol de Lia (igual que Burrow.PARDO). */
+    public static final int PARDO = 9;
     private static final EntityDataAccessor<Integer> TALK_UNTIL = SynchedEntityData.defineId(NutriaEntity.class, EntityDataSerializers.INT);
     /** 0 = despierta, 1 = acurrucada (escondida, ojos abiertos), 2 = dormida (ojos cerrados). La pone la historia. */
     private static final EntityDataAccessor<Integer> LIE = SynchedEntityData.defineId(NutriaEntity.class, EntityDataSerializers.INT);
@@ -113,7 +115,7 @@ public class NutriaEntity extends PathfinderMob {
     }
 
     public void setRole(int r) {
-        this.entityData.set(ROLE, Mth.clamp(r, 0, 2));
+        this.entityData.set(ROLE, r == PARDO ? PARDO : Mth.clamp(r, 0, 2));
     }
 
     public int lying() {

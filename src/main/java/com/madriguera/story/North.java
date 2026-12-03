@@ -103,6 +103,15 @@ public final class North {
         return c.offset(2, 1, -2);
     }
 
+    /** Capitulo 5: Lia Pardo, junto al fuego (al lado del heno), y Anselmo, al otro lado de la lumbre. */
+    static BlockPos pardoHome(BlockPos c) {
+        return c.offset(1, 0, 1);
+    }
+
+    static BlockPos anselmoHome(BlockPos c) {
+        return c.offset(1, 0, -1);
+    }
+
     /** Primer hueco libre sobre el suelo en esa columna. */
     static int surfaceY(ServerLevel sl, BlockPos xz) {
         return sl.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, xz.getX(), xz.getZ());

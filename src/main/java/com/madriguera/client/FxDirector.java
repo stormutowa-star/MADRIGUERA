@@ -48,7 +48,8 @@ public final class FxDirector {
      */
     static final int[] A_PHASES = {
         bits(Phase.OMEN, Phase.INVITE, Phase.INSIDE), STORMY, STORMY, STORMY,
-        STORMY, STORMY, bits(Phase.AFTER), bits(Phase.AFTER), bits(Phase.RUINS, Phase.DONE, Phase.TRAIL, Phase.ESCORT, Phase.TOWER, Phase.END2, Phase.ROAD, Phase.HEART, Phase.COAST, Phase.FARO, Phase.END3, Phase.MESA, Phase.END4), bits(Phase.DONE)};
+        STORMY, STORMY, bits(Phase.AFTER), bits(Phase.AFTER), bits(Phase.RUINS, Phase.DONE, Phase.TRAIL, Phase.ESCORT, Phase.TOWER, Phase.END2, Phase.ROAD, Phase.HEART, Phase.COAST, Phase.FARO, Phase.END3, Phase.MESA, Phase.END4,
+            Phase.POD, Phase.COUNCIL, Phase.NEST, Phase.END5), bits(Phase.DONE)};
     static final int[] A_SOUND = {PRESAGIO, VIENTO, LLUVIA, TRUENO, CRUJIDO, TIERRA, PASO, CRUJIDO, PRESAGIO, PASO};
     static final int[] A_MIN = {420, 196, 196, 300, 400, 350, 700, 500, 900, 2400};
     static final int[] A_MAX = {800, 204, 204, 800, 900, 800, 1300, 900, 1800, 4800};
@@ -150,7 +151,7 @@ public final class FxDirector {
                 W.dustFall(18, 120);
             }
             case 12 -> Minecraft.getInstance().setScreen(new LoveScreen()); // Nerea se confiesa: ventana en mitad de la pantalla
-            case 13 -> { // capitulo 4: tiembla la casa del farero (se abre la sima en el mar seco)
+            case 13 -> { // capitulo 4: tiembla la casa del farero (se abre la sima en el fondo al descubierto)
                 LocalPlayer p = Minecraft.getInstance().player;
                 if (p != null) {
                     W.emitter(p.getX(), p.getY() + 1, p.getZ(), TRUENO, 2.0F, 0.5F, 0, 26, 4);
@@ -346,7 +347,7 @@ public final class FxDirector {
                 case Phase.STORM, Phase.GIRL, Phase.STORM2 -> outside ? 1.0F : 0.0F;
                 case Phase.AFTER -> outside ? 0.7F : 0.0F;
                 case Phase.DAWN, Phase.RUINS, Phase.DONE, Phase.TRAIL, Phase.ESCORT, Phase.TOWER, Phase.END2, Phase.ROAD, Phase.HEART, Phase.COAST, Phase.FARO, Phase.END3,
-                    Phase.MESA, Phase.ALZA, Phase.END4 -> outside ? 0.6F : 0.0F;
+                    Phase.MESA, Phase.ALZA, Phase.END4, Phase.POD, Phase.COUNCIL, Phase.NEST, Phase.END5 -> outside ? 0.6F : 0.0F;
                 default -> 0.0F;
             };
         }
@@ -377,7 +378,7 @@ public final class FxDirector {
             case Phase.STORM, Phase.GIRL, Phase.STORM2 -> new float[]{0.24F, 0.09F, 0.33F};
             case Phase.AFTER -> new float[]{0.33F, 0.31F, 0.37F};
             case Phase.DAWN, Phase.RUINS, Phase.DONE, Phase.TRAIL, Phase.ESCORT, Phase.TOWER, Phase.END2, Phase.ROAD, Phase.HEART, Phase.COAST, Phase.FARO, Phase.END3,
-                Phase.MESA, Phase.ALZA, Phase.END4 -> new float[]{0.43F, 0.40F, 0.42F};
+                Phase.MESA, Phase.ALZA, Phase.END4, Phase.POD, Phase.COUNCIL, Phase.NEST, Phase.END5 -> new float[]{0.43F, 0.40F, 0.42F};
             default -> new float[]{0.55F, 0.42F, 0.58F};
         };
     }

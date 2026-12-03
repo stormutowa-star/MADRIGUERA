@@ -15,6 +15,10 @@ Todo el texto del juego está en **español**. Lee esto antes de tocar nada: no 
 - La tormenta se debe oír **amortiguada, desde bajo tierra**, no encima.
 - Diálogos variados, con pausas largas entre líneas, misterio, y un final abierto para próximos capítulos.
 - Arquitectura **Data-Oriented Design + ECS** (tablas struct-of-arrays, sistemas que recorren datos).
+- **El mar existe**: delante del faro hay mar de verdad (el océano del mundo). La historia dice que el mar **se ha apartado** del
+  cabo (un anillo de fondo al descubierto, y el agua quieta más allá, sin olas), nunca que «se fue» o «desapareció».
+- **Super saiyajin del abuelo**: se le **eriza su propio pelaje** (mechones cortos y juntos por cabeza, nuca, mejillas, lomo y cola,
+  más largos en la coronilla), dorado. Nada de 3 o 4 púas pegadas en la cabeza.
 
 ## Compilar e instalar
 
@@ -37,7 +41,7 @@ No edites a mano los JSON/PNG/OGG generados: cambia el script y regenera. Excepc
 
 - `/madriguera aqui` — excava la madriguera delante del jugador y empieza la historia.
 - `/madriguera reiniciar` — borra el estado de la historia (los bloques y el terreno arrasado se quedan).
-- `/madriguera fase <n>` — salta a una fase (ver `Phase.java`, 0–22; desde la 18 te lleva al faro y lo levanta; la 20 os sienta a la mesa, la 21 lanza la cinemática); útil para que el usuario pruebe trozos. Desde 11 (TRAIL) fuerza la decisión «ayudar».
+- `/madriguera fase <n>` — salta a una fase (ver `Phase.java`, 0–26; desde la 18 te lleva al faro y lo levanta; la 20 os sienta a la mesa, la 21 lanza la cinemática; la 23 te pone junto a la cápsula, la 24 en la torre con Iker y Lía, la 25 en el salón de la madriguera con Ruma, la 26 cuando Ruma ya se ha ido); útil para que el usuario pruebe trozos. Desde 11 (TRAIL) fuerza la decisión «ayudar».
 - `/madriguera ir` — te lleva a la entrada.
 - `/madriguera decidir ayudar|ignorar` — lo ejecutan los botones del chat en la decisión de la muchacha (sin permisos).
 - `/madriguera corazon si|no` — lo ejecuta la ventana de la confesión de Nerea (`client/LoveScreen`, sin permisos).
@@ -49,7 +53,7 @@ No edites a mano los JSON/PNG/OGG generados: cambia el script y regenera. Excepc
 | `MadrigueraMod` | Entrada del mod; corre `Ecs.selfCheck()` y `Script.selfCheck()` al arrancar. |
 | `Reg` | Registro de bloques, ítems, entidades y sonidos (evento `RegisterEvent`). |
 | `ecs/Ecs` | Núcleo ECS: máscara de componentes `long[]`, free-list, arrays SoA en subclases. |
-| `story/Phase` | Fases: IDLE, OMEN, INVITE, INSIDE, STORM, GIRL, STORM2, AFTER, DAWN, RUINS, DONE; capítulo 2: TRAIL, ESCORT, TOWER, END2 (`LAST`). |
+| `story/Phase` | Fases: IDLE, OMEN, INVITE, INSIDE, STORM, GIRL, STORM2, AFTER, DAWN, RUINS, DONE; cap. 2: TRAIL, ESCORT, TOWER, END2; cap. 3: ROAD, HEART, COAST, FARO, END3; cap. 4: MESA, ALZA, END4; cap. 5: POD, COUNCIL, NEST, END5 (`LAST`). |
 | `story/Script` | **El guion entero como tabla**: fase, tick, condición, quién habla, texto, acción. Más pools de charla y radio. |
 | `story/Story` | Director del servidor: sistemas Script → Trigger → Route → Home → Speech → Storm → Ravage → Sync; comandos. |
 | `story/StoryEcs` | Componentes ACTOR / ROUTE / HOME / SPEECH (nutrias, Nerea y frases pendientes). |
@@ -57,15 +61,15 @@ No edites a mano los JSON/PNG/OGG generados: cambia el script y regenera. Excepc
 | `story/BurrowBuilder` | Construye la madriguera bloque a bloque (salón, loma, túnel, entrada, chimenea y muebles). |
 | `story/BurrowData` | Estado persistente (`SavedData`): fase, tick, decisión, UUIDs, progreso del arrasado. |
 | `story/Ravage` + `RavagedChunks` | Arrasa la superficie del **mundo entero** tras la Marea: radio 64 primero, luego por anillos alrededor de cada jugador, los chunks cargados que falten (4 por tick; los hechos se guardan). Solo terreno natural. |
-| `story/Coast` | Capítulo 3: el farol, el barco varado y el faro (cabo, mar seco, fuste rayado, caracol de 27 escalones, galería, linterna, cúpula, casa del farero, muelle). |
+| `story/Coast` | Capítulo 3: el farol, el barco varado y el faro (cabo, fondo que dejó el mar al apartarse, fuste rayado, caracol de 27 escalones, galería, linterna, cúpula, casa del farero, muelle). Capítulo 4: la sima. Capítulo 5: la cápsula de Lutra (`buildPod`, panel `podPanel`). |
 | `story/North` | Capítulo 2: dónde están (y cómo se construyen) el campamento de Nerea (~170 al norte) y la torre del norte (~330). |
 | `story/Net` | Paquetes servidor→cliente: estado (fase + geometría) y efectos puntuales (códigos FX). |
 | `block/RoundDoorBlock` + `FachadaBlock` | Puerta circular: un bloque con modelo 3x2 + 5 bloques invisibles; techo a 1,625 → hay que agacharse. |
 | `block/RadioBlock` | Radio vieja; clic = fragmento según la fase. Las emisiones del guion las dice el hablante `RADIO`. |
 | `block/SeatBlock`, `ShapedBlock`, `EstufaBlock` | Sillón/taburete (sentarse), muebles con forma; la estufa ya no se usa en la madriguera. |
-| `entity/NutriaEntity`, `MuchachaEntity`, `IkerEntity` | Actores sin IA propia: la historia les dice adónde ir y cuándo hablar. Iker usa el `HumanoidModel` de vanilla (capa ZOMBIE) con `iker.png`. |
+| `entity/NutriaEntity`, `MuchachaEntity`, `IkerEntity` | Actores sin IA propia: la historia les dice adónde ir y cuándo hablar. Iker usa el `HumanoidModel` de vanilla (capa ZOMBIE) con `iker.png`. Nutria: rol 0 abuelo, 1 Ruma, 2 Pipo, 9 Lía Pardo (`nutria_pardo.png`). |
 | `client/FxDirector` + `FxEcs` | Efectos de cliente: tabla de ambiente, sonidos, polvo, sacudida, niebla, ceniza, luz cálida de la chimenea. |
-| `client/NutriaModel`, `MuchachaModel` (+ renderers) | Modelos; sus UV coinciden con las tablas de `tools/gen_assets.py`. NutriaModel lleva la cresta `ssj` (oculta fuera de la cinemática). |
+| `client/NutriaModel`, `MuchachaModel` (+ renderers) | Modelos; sus UV coinciden con las tablas de `tools/gen_assets.py`. NutriaModel lleva el pelaje erizado del super saiyajin (`fur()`, piezas `ssj` en cabeza, cuerpo y cola; `bristle()` lo hace crecer; oculto fuera de la cinemática). |
 | `story/Cine` | Capítulo 4: tiempos (ticks) y geometría de la cinemática, compartidos por servidor y cliente. |
 | `client/Cinematic` + `CinematicScreen` | La cinemática del faro: planos de cámara en tabla (`SHOTS`, anclas con su delante/derecha), pistas de animación (`G_*` el Ahogado, `B_*` el abuelo), sucesos por tick (sonidos DMZ, partículas, sacudidas), la onda (bola, rayo, estela) y las bandas negras con subtítulos. La cámara es un `Marker` fuera del mundo puesto con `setCameraEntity`. |
 | `client/DmzAura` | Port del aura 2D de DragonMineZ: su shader `aura`, sus texturas y su colocación (cartel que gira, cruz al mirar empinado). |
@@ -92,12 +96,12 @@ No edites a mano los JSON/PNG/OGG generados: cambia el script y regenera. Excepc
    **HEART**: el barco volcado con tiza («NO MIRÉIS ATRÁS»); Nerea se confiesa y sale `LoveScreen` en mitad de la pantalla
    (`LOVE_ASK` pausa el guion con `BurrowData.asking`). «Yo también» → `KISS` (te pone frente a ella, ojos cerrados `nerea_beso.png`,
    brazos al cuello, corazones) y `love = LOVED` (novios: nombre «Nerea ❤», charla y líneas `amor()`); «no» → `amigos()`.
-   **COAST**: huellas del revés. **FARO**: el mar ha desaparecido; Anselmo baja la caracola; «os vi llegar a los tres»; la luz
+   **COAST**: huellas del revés. **FARO**: el mar se ha apartado del cabo (anillo de arena, el agua quieta más allá); Anselmo baja la caracola; «os vi llegar a los tres»; la luz
    (`FaroLampBlock` + haz giratorio `FaroBeamRenderer`) se apaga sola. **END3**: «Capítulo 3 — Continuará...».
 
 11. **Capítulo 4** — END3: título, Anselmo os mete en su casa (`TO_TABLE`: Nerea y él van a sus taburetes). **MESA** (empieza al
-   entrar tú): la cena; el cuaderno se escribe solo con la letra de Anselmo; «el mar no se fue, se apartó»; una nutria vieja con
-   bufanda verde subió a la linterna hace tres noches. Tiembla todo (`QUAKE`: se abre la sima del mar seco, `Coast.buildSima`).
+   entrar tú): la cena; el cuaderno se escribe solo con la letra de Anselmo; «el mar no se ha retirado por miedo: se ha apartado»; una nutria vieja con
+   bufanda verde subió a la linterna hace tres noches. Tiembla todo (`QUAKE`: se abre la sima en el fondo al descubierto, `Coast.buildSima`).
    **ALZA** = la cinemática (`CINE` os pone en la arena, a 23 bloques de la torre): el **Ahogado** (semigigante del fondo del mar)
    sale de la sima, ruge y anda hacia el faro; en lo alto de la cúpula está el **abuelo Bigotes**: se quita las gafas, se transforma
    en super saiyajin (aura y sonidos originales de DMZ, colores DMZ #FFD700 / #FFE89E / #00FFFF) y le lanza una onda que lo hunde
@@ -105,8 +109,36 @@ No edites a mano los JSON/PNG/OGG generados: cambia el script y regenera. Excepc
    caen de verdad, en cascada). **END4**: «las nutrias viejas no vuelan», «nos ha mirado como quien cuenta cuántos quedan», la sima
    respira, y la radio: «Bigotes, ¿los has encontrado ya?». «Capítulo 4 — Continuará...».
 
-Ganchos abiertos para el capítulo 5: ¿es el abuelo bueno o malo? (la radio le habla por su nombre; el abuelo de la madriguera
-sigue allí, ¿o no?), el Ahogado vive en la sima, el cuaderno que se escribe solo, el faro sin techo.
+12. **Capítulo 5 — El descubrimiento** — END4 (tras el título): `TITLE_CH5` vacía la madriguera (el abuelo y Pipo dejan de existir:
+   `emptyBurrow`); la sima escupe la **cápsula** (`POD_SPIT`, `Coast.buildPod`) y os acercáis. **POD**: la cápsula habla con la
+   **voz de Anselmo** (hablante `POD`, «[Cápsula]»: era ella la que aprendía voces por las radios): el abuelo es una cría de **Lutra**
+   (cuarto mundo del sol rojo), de la casta guerrera, con **células saiyajin** injertadas (fuerza con el sufrimiento y el odio; se
+   heredan); llegó en la primera Marea y una familia de nutrias lo recogió en la orilla; el **Ahogado era el guardián del mar** (el mar
+   se apartó para dejarlo salir) y el abuelo lo neutralizó; la segunda Marea «abre» el mundo para volver a Lutra; «¿los has encontrado
+   ya? — Todos menos uno». La piedra de Pipo late con el panel. Nerea y **Anselmo te siguen** (`chapter2Home`: Anselmo también, desde END4)
+   hasta la torre. **COUNCIL**: Iker y **Lía Pardo** (nutria del valle, rol/hablante 9): el abuelo visitó su madriguera antes de la Marea,
+   apuntaba familias con cruces (las cruces del mapa), y le dijo «esta no es de los míos» → buscaba a los de su sangre: falta **Pipo**.
+   Iker se queda. **NEST**: la madriguera vacía (`prepareNest`: fuego apagado, puertas abiertas, **agujero quemado en el techo**);
+   **Ruma**, moribunda junto a la chimenea (tumbada, `rumaSystem`): el abuelo se llevó a Pipo «a su casa de verdad, más allá del cielo»,
+   quiere romper este mundo para volver; al morderle «se le rompió la cara como barro seco: debajo, algo de pie, más alto que la puerta,
+   y dorado» (adelanto de su forma humanoide). Anselmo trae del telar la **bufanda roja sin acabar** (`GIVE_SCARF`) y Ruma muere
+   (`RUMA_DIES`, ojos cerrados). **END5**: la radio con la voz de Pipo («abuelo, ¿por qué brillas?»), una **estela dorada** cruza el
+   cielo de sur a norte (`STREAK`, partículas que se ven de lejos), algo aterriza muy lejos hacia el norte (la torre, Iker), y tu
+   pulso late dorado bajo la piel. «Capítulo 5 — Continuará...».
+
+### Lo que el usuario ha decidido para los próximos capítulos («a su tiempo»)
+
+- El abuelo Bigotes es el **villano**: nutria alienígena (Lutra) con células saiyajin, causante del desastre; quiere destruir el
+  mundo para volver al suyo. Tiene a Pipo.
+- Saca su **forma real**: **nutria humanoide super saiyajin 1** (su forma final), lo destruye todo, **os mata a todos** y destruye el mundo.
+- Pero el jugador ha absorbido muchas **células saiyajin** (ganchos ya sembrados: la piedra de Pipo que late con la cápsula, el
+  pulso dorado bajo la piel) y se transforma **con la ira** en **super saiyajin fase 1 «rage», con la pupila blanca**.
+- **Combate final** muy bueno contra el abuelo: le gana. Antes de morir, el abuelo le dice que hay **3 esferas del dragón**, y que
+  el **dragón de este planeta** (un OC del usuario, **no** es Shenlong) concede un deseo: **restaurar el planeta y revivir a todos**
+  los que mató.
+
+Ganchos que siguen abiertos: Pipo (¿tiene ya fuerza saiyajin?), la torre del norte y lo que aterrizó junto a ella, el cuaderno que se
+escribe solo, el faro sin techo, la cápsula en el borde de la sima, la bufanda de Ruma, la decisión guardada en `BurrowData.choice`.
 Ganchos del capítulo 4 que siguen: la tercera hilera de huellas, la luz que se apagó sola, la radio con el cable cortado. Ganchos del capítulo 3: el faro que se enciende y se apaga, la radio que dice nombres de los de dentro, la nutria Pardo,
 los pastores que «han bajado al río». Ganchos que ya venían del capítulo 1: la torre del norte y sus supervivientes, Iker, el viejo Anselmo y su voz imitada,
 el mapa de las madrigueras (cruces = familias que dejaron de contestar), algo que rasca dentro de las paredes,
@@ -143,6 +175,9 @@ los cristales violetas que «echan raíces», y la decisión guardada en `Burrow
   para que no se despegue. UV en la zona libre (44..64, 16..33), compartidas por los dos lados (ver `gen_assets.py`).
 - Lluvia: tras la Marea (MORNING, TRAIL_START) solo 6 min de llovizna; después el tiempo de vanilla (va y viene).
 - Vanilla solo avanza la animación del brazo (`updateSwingTime`) en `Monster`: nutrias y Nerea lo llaman en su `aiStep`.
+- `BurrowData.signs` es un campo de bits compartido: 1/2/4 pistas del cap. 2, 8/16 señales del cap. 3, 32 madriguera ya preparada
+  (agujero, fuego apagado), 64 ya vista desde fuera, 128 Ruma ha muerto (cap. 5). No reutilices esos bits.
+- Lía Pardo es una `NutriaEntity` con rol 9 (igual que `Burrow.PARDO` y el hablante `Script.PARDO`); el renderer usa la textura 3.
 - Cinemática (cap. 4): desde el cabo la galería del faro tapa la cúpula; por eso estáis en la arena a ≥23 bloques de la torre y el abuelo
   en el borde norte de la cúpula. Si mueves a alguien, comprueba la línea de visión por encima del borde de la galería (radio 5, altura H).
 - `RenderLevelStageEvent.getProjectionMatrix()` de Forge 52 trae la matriz de vista, no la de proyección: usa `RenderSystem.getProjectionMatrix()`

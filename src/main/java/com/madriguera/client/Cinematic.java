@@ -168,7 +168,7 @@ public final class Cinematic {
         {760, 72, 70, 0, 0, A_PF, 0.6F, 0.9F, -4.0F, 0.5F, 0.85F, -3.4F, A_FARO, 0, 20, 0, 0, 20.5F, 0, 0, 0, 0, 0, 0},
         // por encima de su hombro: carga, y abajo el Ahogado levanta los brazos
         {820, 44, 38, 0, 0, A_BIG, 0.9F, 0.9F, -2.6F, 0.75F, 0.75F, -2.0F, A_GCHEST, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
-        // de lado: la onda cruza el mar seco
+        // de lado: la onda cruza el fondo al descubierto
         {952, 72, 70, 0, 0, A_BEAM, 15, 5, 0, 13, 4, 0, A_BEAM, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
         // abajo, delante del Ahogado: la para con las manos, le empuja, se cae a la sima
         {1000, 60, 64, 0, 0, A_SIMA, -4.5F, 0.8F, 15.5F, -5.0F, 0.6F, 14.0F, A_GCHEST, 0, 0, 0, 0, -1.0F, 0, 0, 0, 0, 0, 0},
@@ -967,7 +967,8 @@ public final class Cinematic {
     /** Las piezas del modelo de la nutria (mismas cajas y UV que NutriaModel) posadas a mano para la escena. */
     private static final class Otter {
         final ModelPart root, body, neck, head, jaw, armR, armL, legR, legL, tail, tail2, tail3;
-        final ModelPart scarf, glasses, kerchief, flower, lids, ssj;
+        final ModelPart scarf, glasses, kerchief, flower, lids;
+        final ModelPart[] fur, tufts;
 
         Otter() {
             root = NutriaModel.createLayer().bakeRoot();
@@ -980,7 +981,8 @@ public final class Cinematic {
             kerchief = head.getChild("kerchief");
             flower = head.getChild("flower");
             lids = head.getChild("lids");
-            ssj = head.getChild("ssj");
+            fur = NutriaModel.furParts(root);
+            tufts = NutriaModel.furTufts(fur);
             armR = body.getChild("arm_r");
             armL = body.getChild("arm_l");
             legR = root.getChild("leg_r");
@@ -1000,7 +1002,6 @@ public final class Cinematic {
             flower.visible = false;
             scarf.visible = true;
             lids.visible = tt >= Cine.T_POWER && tt < Cine.T_SSJ - 2;
-            ssj.visible = tt >= Cine.T_SSJ;
             float tremble = tt > Cine.T_POWER + 40 && tt < Cine.T_SSJ ? Mth.sin(tt * 3.1F) * 0.03F : 0.0F;
             body.y += 2.0F + kf(tt, B_CROUCH);
             body.xRot = -1.0F + kf(tt, B_BODY) + Mth.sin(tt * 0.08F) * 0.025F + tremble - 0.45F * fly;
@@ -1026,6 +1027,24 @@ public final class Cinematic {
             tail2.yRot = Mth.sin(tt * 0.12F - 0.8F) * sway * 1.3F;
             tail3.yRot = Mth.sin(tt * 0.12F - 1.6F) * sway * 1.6F;
             jaw.xRot = 0.0F; // ni una palabra
+            NutriaModel.bristle(fur, tufts, bristle(tt), tt);
+        }
+
+        /**
+         * Cuanto se le eriza el pelaje: nada hasta que aprieta los dientes; luego se le va levantando, aun castano, a golpes
+         * (con el temblor); al transformarse estalla dorado, un poco mas largo de la cuenta, y se queda erizado del todo.
+         */
+        private static float bristle(float tt) {
+            float rise = Cine.T_POWER + 40;
+            if (tt < rise) {
+                return 0.0F;
+            }
+            if (tt < Cine.T_SSJ) {
+                float k = (tt - rise) / (Cine.T_SSJ - rise);
+                return 0.55F * k * k * (0.85F + 0.15F * Mth.sin(tt * 1.7F));
+            }
+            float a = (tt - Cine.T_SSJ) / 8.0F, b = (tt - Cine.T_SSJ - 8) / 18.0F;
+            return a < 1.0F ? Mth.lerp(a, 0.55F, 1.25F) : b < 1.0F ? Mth.lerp(b * b * (3.0F - 2.0F * b), 1.25F, 1.0F) : 1.0F;
         }
     }
 }

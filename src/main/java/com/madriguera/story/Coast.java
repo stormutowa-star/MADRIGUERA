@@ -40,7 +40,7 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * Capitulo 3, geometria y obras: el farol en el camino, el barco varado (la confesion) y el faro sobre el cabo,
- * con el mar seco a sus pies. Todo al nordeste de la torre del norte. Se construye al acercarte, una vez (BurrowData.restY / faroY).
+ * con el fondo que el mar dejo al apartarse a sus pies. Todo al nordeste de la torre del norte. Se construye al acercarte, una vez (BurrowData.restY / faroY).
  */
 final class Coast {
     /** Altura del fuste del faro (escalones 0..H: el ultimo, el 27, ya esta en el suelo de la galeria). */
@@ -206,7 +206,7 @@ final class Coast {
     // ------------------------------------------------------------------ el faro
 
     /**
-     * El cabo de roca, el mar seco al norte (arena, corales muertos, barcas varadas y un muelle que acaba en el aire),
+     * El cabo de roca, el fondo del mar al descubierto al norte (arena, corales muertos, barcas varadas y un muelle que acaba en el aire),
      * el faro rayado de rojo y blanco con su escalera de caracol, galeria, linterna y cupula de cobre, y la casa del farero.
      */
     static void buildFaro(ServerLevel sl, BlockPos c) {
@@ -248,7 +248,7 @@ final class Coast {
         }
     }
 
-    /** Donde estaba el mar (al norte del cabo): arena gris y barro, corales muertos, conchas, y dos barcas tumbadas. */
+    /** El anillo de fondo que el mar dejo al apartarse del cabo (al norte; mas alla sigue el agua): arena gris y barro, corales muertos, conchas, y dos barcas tumbadas. */
     private static void seabed(ServerLevel sl, BlockPos c) {
         for (int dx = -30; dx <= 30; dx++) {
             for (int dz = -36; dz <= -6; dz++) {
@@ -500,7 +500,7 @@ final class Coast {
     private static ItemStack logbook() {
         String[] pages = {
             "Día 1 de la Marea.\n\nLuz encendida a las 19:40. Cielo violeta. Radio en marcha: aviso a todas las madrigueras y a la torre del norte.",
-            "Día 2.\n\nEl mar se ha ido esta noche. Sin ruido. Las barcas se han quedado de lado, como peces muertos.",
+            "Día 2.\n\nEl mar se ha apartado del cabo esta noche. Treinta brazas, sin ruido. Las barcas se han quedado de lado, como peces muertos. Ahí fuera sigue, quieto. No rompe.",
             "Día 3.\n\nHe cortado el cable del micrófono. La radio sigue hablando. Con mi voz. Dice nombres. Algunos los conozco.",
             "Día 4.\n\nAlgo sube la escalera de noche. Cuenta los escalones en voz alta y se para en el veintisiete. Nunca llega al veintiocho.",
             "Día 5.\n\nHoy vendrán la chica de los Arrieta y el de la madriguera. Pondré la mesa para tres.",
@@ -554,7 +554,7 @@ final class Coast {
     }
 
     /**
-     * La sima: el mar seco se hunde en un pozo redondo de bordes rotos, con paredes de roca negra y agua quieta y oscura
+     * La sima: el fondo al descubierto se hunde en un pozo redondo de bordes rotos, con paredes de roca negra y agua quieta y oscura
      * tres bloques por debajo del borde. Alrededor, el suelo se allana y se agrieta (barro, grava, sculk, cristales de la Marea).
      * Devuelve la altura del borde (donde pisa el Ahogado al salir).
      */
@@ -604,6 +604,113 @@ final class Coast {
         return ys;
     }
 
+    // ------------------------------------------------------------------ capitulo 5: la capsula que escupe la sima
+
+    /**
+     * Donde queda la capsula: al sur-sureste de la sima, en la arena entre el pozo y el cabo, lejos del muelle (x -1..1) y
+     * fuera del borde del cabo. Desde donde mirabais la cinematica queda a unos 16 bloques. La escotilla da al este, al cabo.
+     */
+    static BlockPos podXZ(BlockPos c) {
+        return simaXZ(c).offset(5, 0, 10);
+    }
+
+    static BlockPos pod(BurrowData d) {
+        return podXZ(faro(d)).atY(d.podY);
+    }
+
+    /** El panel del fondo (enfrente de la escotilla) y donde se ponen Nerea y Anselmo, fuera, a los lados de la escotilla. */
+    static BlockPos podPanel(BlockPos p) {
+        return p.offset(-1, 0, 0);
+    }
+
+    static BlockPos podGirl(BlockPos p) {
+        return p.offset(4, 0, -2);
+    }
+
+    static BlockPos podAnselmo(BlockPos p) {
+        return p.offset(4, 0, 2);
+    }
+
+    /**
+     * La capsula de Lutra: una esfera de metal blanco de radio 2,6, medio enterrada (el centro a ras de suelo), chamuscada
+     * por el lado de la sima, con la escotilla arrancada (hueco al este) tirada en la arena. Dentro: suelo de obsidiana
+     * que llora (luz violeta), un asiento de nutria gastado y el panel, apagado. p = centro, a la altura del suelo;
+     * c = base del faro. No toca nada del pozo de la sima ni de sus paredes, ni del cabo.
+     */
+    static void buildPod(ServerLevel sl, BlockPos p, BlockPos c) {
+        BlockPos sima = simaXZ(c);
+        double sx = sima.getX() - p.getX(), sz = sima.getZ() - p.getZ(), sl2 = Math.sqrt(sx * sx + sz * sz);
+        sx /= sl2;
+        sz /= sl2;
+        // la arena removida alrededor y, hacia la sima, el barro que arrastro al rodar fuera del pozo
+        for (int dx = -5; dx <= 5; dx++) {
+            for (int dz = -5; dz <= 5; dz++) {
+                double r = Math.sqrt(dx * dx + dz * dz);
+                int wx = p.getX() + dx - sima.getX(), wz = p.getZ() + dz - sima.getZ();
+                int fx = p.getX() + dx - c.getX(), fz = p.getZ() + dz - c.getZ();
+                if (r > 5.1 || Math.sqrt(wx * wx + wz * wz) <= Cine.SIMA_R + 2.0 || Math.sqrt(fx * fx + fz * fz) < 14.5) {
+                    continue;
+                }
+                BlockPos col = p.offset(dx, 0, dz);
+                int k = hash(dx, dz, 51);
+                boolean drag = r >= 2.4 && (dx * sx + dz * sz) / r > 0.55;
+                footing(sl, col, Blocks.SAND.defaultBlockState(), 4);
+                set(sl, col.below(), (drag ? (k % 2 == 0 ? Blocks.MUD : Blocks.SOUL_SOIL)
+                    : k % 4 == 0 ? Blocks.GRAVEL : k % 4 == 1 ? Blocks.MUD : Blocks.SAND).defaultBlockState());
+                for (int y = 0; y <= 4; y++) {
+                    set(sl, col.above(y), Blocks.AIR.defaultBlockState());
+                }
+            }
+        }
+        for (int dx = -3; dx <= 3; dx++) {
+            for (int dy = -3; dy <= 3; dy++) {
+                for (int dz = -3; dz <= 3; dz++) {
+                    double r = Math.sqrt(dx * dx + dy * dy + dz * dz);
+                    if (r > 2.6) {
+                        continue;
+                    }
+                    BlockPos q = p.offset(dx, dy, dz);
+                    if (r <= 1.45) {
+                        // por dentro: hueca, con el suelo a ras del de fuera (se entra andando por la escotilla)
+                        set(sl, q, dy == -1 ? Blocks.CRYING_OBSIDIAN.defaultBlockState()
+                            : dy < -1 ? Blocks.WHITE_CONCRETE.defaultBlockState() : Blocks.AIR.defaultBlockState());
+                        continue;
+                    }
+                    double nx = dx / r, toSima = (dx * sx + dz * sz) / r;
+                    if (nx > 0.6 && dy >= 0 && dy <= 1) {
+                        set(sl, q, Blocks.AIR.defaultBlockState()); // el hueco de la escotilla
+                        continue;
+                    }
+                    int k = hash(dx, dz, dy + 60);
+                    BlockState shell = toSima > 0.35 && k % 3 != 0 // chamuscada por el lado que salio del pozo
+                        ? (k % 3 == 1 ? Blocks.GRAY_CONCRETE : Blocks.BLACK_CONCRETE).defaultBlockState()
+                        : (k % 6 == 0 ? Blocks.SMOOTH_QUARTZ : k % 6 == 1 ? Blocks.CALCITE : Blocks.WHITE_CONCRETE).defaultBlockState();
+                    // ojos de buey violetas alrededor del ecuador
+                    set(sl, q, dy == 0 && Math.abs(nx) < 0.5 && k % 2 == 0 ? Blocks.PURPLE_STAINED_GLASS.defaultBlockState() : shell);
+                }
+            }
+        }
+        // el asiento gastado mirando a la escotilla, y el panel del fondo (apagado)
+        set(sl, p, facing(Reg.TABURETE, Direction.EAST));
+        podPanel(sl, p, false);
+        // la escotilla arrancada, tirada en la arena a un par de pasos (al nordeste): chapa blanca con su ventanilla violeta
+        for (int[] h : new int[][]{{2, -4}, {3, -4}, {3, -3}}) {
+            set(sl, p.offset(h[0], 0, h[1]), Blocks.SMOOTH_QUARTZ_SLAB.defaultBlockState());
+        }
+        set(sl, p.offset(2, 0, -3), Blocks.PURPLE_STAINED_GLASS.defaultBlockState());
+        set(sl, p.offset(-2, 0, 3), Blocks.AMETHYST_CLUSTER.defaultBlockState()); // la Marea tambien echa raices aqui
+    }
+
+    /** El panel de la capsula: violeta y con luz (se enciende cuando te asomas) o cristal oscuro (apagado). */
+    static void podPanel(ServerLevel sl, BlockPos p, boolean on) {
+        set(sl, podPanel(p), on ? Blocks.PEARLESCENT_FROGLIGHT.defaultBlockState() : Blocks.TINTED_GLASS.defaultBlockState());
+        set(sl, podPanel(p).above(), on ? Blocks.LIGHT.defaultBlockState().setValue(LightBlock.LEVEL, 12) : Blocks.AIR.defaultBlockState());
+    }
+
+    static boolean podLit(ServerLevel sl, BlockPos p) {
+        return sl.getBlockState(podPanel(p)).is(Blocks.PEARLESCENT_FROGLIGHT);
+    }
+
     /**
      * Lo que se viene abajo cuando el abuelo despega: {retardo en ticks, x, y, z (relativos a c), tipo}.
      * Tipos: 0 = la cupula y el pararrayos salen despedidos hacia arriba; 1 = cristal y luz que estallan;
@@ -637,7 +744,7 @@ final class Coast {
         return plan;
     }
 
-    /** El muelle: sale del cabo hacia el norte sobre el mar seco y se acaba de golpe, con una cadena colgando en el aire. */
+    /** El muelle: sale del cabo hacia el norte sobre el fondo al descubierto y se acaba de golpe, con una cadena colgando en el aire. */
     private static void pier(ServerLevel sl, BlockPos c) {
         int end = -27;
         for (int dz = -10; dz >= end; dz--) {

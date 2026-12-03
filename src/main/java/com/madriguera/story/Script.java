@@ -9,9 +9,10 @@ import java.util.List;
  * Para anadir una linea: una llamada b()/si()/no() mas. 20 ticks = 1 segundo; un dia de Minecraft = 24000 ticks.
  */
 public final class Script {
-    // quien habla (0..2 son las nutrias, iguales que Burrow.ELDER/MOTHER/KID; 4 = Burrow.GIRL)
-    public static final int NARR = 3, GIRL = 4, RADIO = 5, VOICE = 6, IKER = 7, ANSELMO = 8;
-    public static final String[] NAMES = {"Abuelo Bigotes", "Mamá Ruma", "Pipo", "", "Nerea", "Radio", "Voz al otro lado", "Iker", "Anselmo"};
+    // quien habla (0..2 son las nutrias, iguales que Burrow.ELDER/MOTHER/KID; 4 = Burrow.GIRL; 9 = Burrow.PARDO)
+    public static final int NARR = 3, GIRL = 4, RADIO = 5, VOICE = 6, IKER = 7, ANSELMO = 8, PARDO = 9, POD = 10;
+    public static final String[] NAMES = {"Abuelo Bigotes", "Mamá Ruma", "Pipo", "", "Nerea", "Radio", "Voz al otro lado", "Iker", "Anselmo",
+        "Lía Pardo", "Cápsula"};
 
     // condicion de la linea segun lo que decidiste con la muchacha (HELPED/REFUSED) o en el barco varado (LOVED/FRIENDS)
     public static final int ANY = 0, HELPED = 1, REFUSED = 2, LOVED = 3, FRIENDS = 4;
@@ -31,7 +32,12 @@ public final class Script {
         TITLE_CH3 = 46, ROAD_START = 47, GIRL_STOP = 48, LOVE_ASK = 49, KISS = 50, TITLE_COUPLE = 51, GIRL_TO_FARO = 52,
         ANSELMO_DOWN = 53, LAMP_OFF = 54, TITLE_END3 = 55, CHALK = 56,
         // capitulo 4
-        TITLE_CH4 = 57, TO_TABLE = 58, QUAKE = 59, CINE = 60, ROOF = 61, TITLE_END4 = 62;
+        TITLE_CH4 = 57, TO_TABLE = 58, QUAKE = 59, CINE = 60, ROOF = 61, TITLE_END4 = 62,
+        // capitulo 5
+        TITLE_CH5 = 63, POD_SPIT = 64, AT_POD = 65, POD_ON = 66, AT_TOWER = 67, AT_NEST = 68, GIVE_SCARF = 69, RUMA_DIES = 70,
+        STREAK = 71, TITLE_END5 = 72, POD_OFF = 73;
+    /** Capitulo 5: tick de END4 en que la sima escupe la capsula (antes de que el narrador la describa no se puede llegar a ella). */
+    public static final int SPIT_AT = 2500;
     /** Acciones que son efectos de cliente: codigo FX = accion - FX_BASE. */
     public static final int FX_BASE = 100;
     public static final int FX_THUNDER = 101, FX_STEPS = 102, FX_STEPS_AWAY = 103, FX_KNOCK = 104, FX_SCRATCH = 105, FX_MIMIC = 106,
@@ -129,14 +135,36 @@ public final class Script {
     public static final String[] CHAT_ANSELMO = {
         "El faro es lo último que se apaga. Eso decía mi padre. Mi padre no conoció la Marea.",
         "No subas a la linterna de noche. Desde arriba se ve todo. Y todo te ve a ti.",
-        "El mar se fue la segunda noche. Sin ruido. Como quien recoge una manta.",
+        "El mar se apartó del cabo la segunda noche. Sin ruido, como quien recoge una manta. Y ahí se quedó, quieto, mirando.",
         "¿Un caramelo de eucalipto? Siempre llevo. Es lo único que no ha cambiado.",
         "Si la radio dice tu nombre, apágala. Si no se apaga... sal de la habitación."
     };
+    /** Capitulo 5: Anselmo despues de oir su propia voz en la capsula. */
+    public static final String[] CHAT_ANSELMO_5 = {
+        "Sesenta años encendiendo la luz para que los barcos no se perdieran. Y el barco que importaba llegó por el cielo.",
+        "Mi padre juraba que el Ahogado era bueno. Que solo salía cuando algo malo pisaba la orilla. Nadie le creyó. Yo tampoco.",
+        "No me mires así, muchacho. Las piernas viejas aguantan más de lo que parece. Lo que no aguanta es otra cosa.",
+        "Si vuelves a oír mi voz por una radio... pregúntale algo que solo sepa yo. Mi caramelo favorito. Es de eucalipto. No se lo digas a nadie."
+    };
+    /** Lia Pardo, la nutria del valle que llego sola a la torre. */
+    public static final String[] CHAT_PARDO = {
+        "Mis padres cavaron un agujero muy hondo. Me metieron dentro y dijeron «ahora volvemos». Eso fue hace siete días.",
+        "Iker me deja dormir en el heno de abajo. Ronca como un oso. Pero me gusta, así sé que sigue ahí.",
+        "¿Tú conoces a Pipo? Me han dicho que tiene una piedra brillante. Yo también tengo una. Es más bonita, seguro.",
+        "Los pastores no hablan mucho. Uno reza. El otro cuenta las ovejas que ya no tiene.",
+        "El abuelo de las gafas olía a río y a hierro. Como cuando te muerdes la lengua."
+    };
+    /** Clic en Ruma en el capitulo 5: antes de morir, y despues. */
+    public static final String[] CHAT_RUMA_5 = {
+        "(apenas un susurro) ...¿Pipo? ¿Has traído a Pipo?",
+        "(te aprieta un dedo con la zarpa) No te vayas todavía.",
+        "(con los ojos medio cerrados) El fuego... alguien tiene que echar un tronco al fuego."
+    };
+    public static final String RUMA_GONE = "Ruma no se mueve. Ya no respira. Parece dormida, hecha un ovillo junto a la chimenea apagada.";
     /** Capitulo 3, por cercania: el farol que nadie encendio (camino del barco) y las huellas del reves (camino del faro). */
     public static final String[] ROAD_SIGNS = {
         "En mitad de la nada, un poste con un farol de barco colgado. Está encendido. La mecha es nueva. Alrededor no hay ni una huella.",
-        "Huellas de bota que bajan del cabo hacia donde debería estar el mar. Y vuelven. Pero las que vuelven están del revés: los talones delante."
+        "Huellas de bota que bajan del cabo hacia la orilla. Y vuelven. Pero las que vuelven están del revés: los talones delante."
     };
     /** Pistas del camino hasta Nerea (por cercania): la cinta, las otras huellas y su campamento. */
     public static final String[] TRAIL_SIGNS = {
@@ -511,15 +539,15 @@ public final class Script {
         b(Co, 3600, Ne, "Ahí. ¿La ves? La luz del faro. Gira. ...Es de día y gira.", NONE);
 
         // ---- el faro (empieza al llegar)
-        b(Fa, 0, N, "El faro sigue en pie sobre el cabo, rayado de rojo y blanco. Pero el mar... el mar no está. Donde estaba el agua solo hay arena gris, barcas varadas y un muelle que termina en el aire.", NONE);
+        b(Fa, 0, N, "El faro sigue en pie sobre el cabo, rayado de rojo y blanco. Pero el mar se ha apartado de él: alrededor del cabo hay un anillo de arena gris, barcas varadas y un muelle que termina en el aire. Más allá, el agua espera, lisa como un cristal. Ni una ola.", NONE);
         b(Fa, 1, -1, null, GIRL_TO_FARO);
-        b(Fa, 300, Ne, "¿Dónde está el mar? ...¿Cómo se pierde un mar entero?", NONE);
+        b(Fa, 300, Ne, "El mar... se ha echado atrás. No suena. No se mueve. Es como si le diera miedo acercarse al faro.", NONE);
         b(Fa, 560, N, "Arriba, en la linterna, la luz gira aunque es de día. La puerta del faro está entreabierta.", NONE);
         b(Fa, 800, Ne, "¡Anselmo! ¡ANSELMO! ¡Soy Nerea! ¡La hermana de Iker!", NONE);
         b(Fa, 1000, N, "Nada. Y luego, pasos en la escalera de caracol. Bajan despacio. Muy despacio.", ANSELMO_DOWN);
         b(Fa, 1700, An, "...Nerea. La de los Arrieta. Mírate. Creía que la Marea se os había llevado a todos.", NONE);
         b(Fa, 1900, Ne, "Iker está vivo, en la torre del norte. Y la radio... la radio habla con tu voz, Anselmo. Dice nombres.", NONE);
-        b(Fa, 2150, An, "Lo sé. La oigo desde ahí arriba, todas las noches. Pero yo no he tocado el micrófono desde que se fue el mar.", NONE);
+        b(Fa, 2150, An, "Lo sé. La oigo desde ahí arriba, todas las noches. Pero yo no he tocado el micrófono desde que el mar se apartó.", NONE);
         b(Fa, 2400, An, "Corté el cable con mis propias manos. Y la radio siguió hablando. Con mi voz. Mejor que yo.", NONE);
         b(Fa, 2650, An, "Esa cosa aprende, muchacha. Escucha por las radios, por todas. Aprendió mi voz igual que está aprendiendo la vuestra.", NONE);
         amor(Fa, 2900, An, "(mira vuestras manos, juntas) ...Vaya. Al menos algo bueno ha traído esta Marea.", NONE);
@@ -529,7 +557,7 @@ public final class Script {
         b(Fa, 3480, Ne, "¿La mesa? ¿Cómo sabías que veníamos?", NONE);
         b(Fa, 3680, An, "Os vi llegar desde arriba. A los tres.", NONE);
         b(Fa, 3880, Ne, "(en un susurro) ...¿A los tres?", NONE);
-        b(Fa, 4100, N, "Miras atrás, hacia el mar seco. En la arena gris hay tres hileras de huellas. La de Nerea, la tuya... y otra, más larga, que se detiene justo detrás de ti.", FX_OMEN);
+        b(Fa, 4100, N, "Miras atrás, hacia la arena que dejó el mar al apartarse. En ella hay tres hileras de huellas. La de Nerea, la tuya... y otra, más larga, que se detiene justo detrás de ti.", FX_OMEN);
         b(Fa, 4400, N, "Arriba, con un chasquido seco, la luz del faro se apaga.", LAMP_OFF);
         b(Fa, 4600, An, "...Eso no lo he hecho yo.", NONE);
         b(Fa, 4900, -1, null, TITLE_END3);
@@ -546,12 +574,12 @@ public final class Script {
 
         // ---- la cena
         b(Me, 0, N, "La casa del farero huele a leña húmeda y a eucalipto. Hay tres platos en la mesa. Los tres humean, aunque Anselmo no ha bajado de la linterna en todo el día.", NONE);
-        b(Me, 300, An, "Comed. Es caldo de lapas. Lo único que el mar se dejó al irse.", NONE);
+        b(Me, 300, An, "Comed. Es caldo de lapas. Lo único que el mar dejó en las rocas al apartarse.", NONE);
         b(Me, 560, Ne, "Anselmo... el cuaderno del atril. Lo de hoy ya estaba escrito. Con tu letra.", NONE);
         b(Me, 820, An, "Con mi letra, sí.", NONE);
         b(Me, 960, An, "No me acuerdo de haberlo escrito. Cada mañana hay una página más. Yo solo la leo, como vosotros.", NONE);
         b(Me, 1240, N, "Fuera, el viento ha parado del todo. No se oye nada. Ni siquiera la ceniza al caer.", NONE);
-        b(Me, 1440, An, "El mar no se fue, ¿sabéis? Se apartó. Como se aparta la gente en el puerto cuando algo sale del agua.", NONE);
+        b(Me, 1440, An, "El mar no se ha retirado por miedo, ¿sabéis? Se ha apartado. Como se aparta la gente en el puerto cuando algo va a salir del agua.", NONE);
         b(Me, 1700, Ne, "¿Y qué sale del agua?", NONE);
         b(Me, 1880, N, "Anselmo no contesta. Se queda mirando la vela.", NONE);
         b(Me, 2060, An, "Hace tres noches subió alguien a la linterna. Una nutria vieja, con una bufanda verde. Estuvo una hora mirando el mar, quieta. Luego bajó y se fue sin decir nada.", NONE);
@@ -559,14 +587,14 @@ public final class Script {
         amor(Me, 2520, N, "Nerea te busca la mano por debajo de la mesa y no la suelta.", NONE);
         b(Me, 2700, N, "La llama de la vela se tumba hacia el norte, hacia el mar. No hay corriente. Es como si algo, fuera, respirara hacia dentro.", FX_RATTLE);
         b(Me, 2900, -1, null, QUAKE);
-        b(Me, 2920, N, "Primero tintinean los platos. Luego toda la casa. Del mar seco sube un ruido muy hondo, como un casco de barco arrastrándose sobre piedra.", NONE);
+        b(Me, 2920, N, "Primero tintinean los platos. Luego toda la casa. De la arena que dejó el mar sube un ruido muy hondo, como un casco de barco arrastrándose sobre piedra.", NONE);
         b(Me, 3120, An, "Eso no es el faro.", NONE);
         b(Me, 3260, An, "Abajo, a la arena. Desde el cabo no se ve el fondo. Y no os separéis.", NONE);
         b(Me, 3400, -1, null, NEXT);
 
         // ---- la cinematica (Cine.java: los ticks de aqui van al compas de la camara)
         b(Al, 0, -1, null, CINE);
-        b(Al, 40, N, "Bajáis corriendo a la arena. En mitad del mar seco, el suelo se ha hundido en una sima redonda. Dentro hay agua. Negra. Hierve sin calor.", NONE);
+        b(Al, 40, N, "Bajáis corriendo a la arena. Entre el cabo y el agua, el fondo que el mar dejó al descubierto se ha hundido en una sima redonda. Dentro hay agua. Negra. Hierve sin calor.", NONE);
         b(Al, 290, N, "Es un hombre. O lo fue. Lleva el mar encima: percebes, jirones de red, una cadena de ancla enrollada en el brazo.", NONE);
         b(Al, 430, An, "(en voz baja) El Ahogado. Mi padre juraba que lo había visto, de niño, en la otra Marea. Nadie le creyó.", NONE);
         b(Al, 540, N, "En lo alto del faro apagado, junto al pararrayos, hay alguien de pie.", NONE);
@@ -586,6 +614,123 @@ public final class Script {
         b(E4, 1260, Ra, "...kzzt... aquí Radio Faro... Bigotes... Bigotes, ¿los has encontrado ya?... kzzt...", NONE);
         b(E4, 1480, Ne, "(en un susurro) ...¿Encontrado a quién?", NONE);
         b(E4, 1700, -1, null, TITLE_END4);
+
+        // ================================================================== CAPITULO 5: el descubrimiento
+        int Po = Phase.POD, Cn = Phase.COUNCIL, Ns = Phase.NEST, E5 = Phase.END5, Li = PARDO, Pd = POD;
+        b(E4, 2000, -1, null, TITLE_CH5);
+        b(E4, 2200, N, "Nadie se mueve de la arena. Arriba, el faro sin techo humea como una vela recién apagada.", NONE);
+        b(E4, SPIT_AT, N, "La sima respira una vez más. Una burbuja enorme revienta en la superficie... y el agua escupe algo.", POD_SPIT);
+        b(E4, SPIT_AT + 220, N, "Rueda por la arena, humeando, y se queda medio enterrado en el borde del pozo. Es redondo. Es blanco. Y no es una piedra.", NONE);
+        b(E4, 2960, Ne, "¿Qué es eso? ...¿Eso estaba ahí abajo, con esa cosa?", NONE);
+        b(E4, 3180, An, "Vamos a verlo. Despacio. Y si os digo que corráis, corréis. Sin mirar atrás.", FOLLOW_ON);
+        // (la capsula empieza al llegar a su lado: Story.triggerSystem)
+
+        // ---- la capsula: habla con la voz de Anselmo (POD = la capsula)
+        b(Po, 0, N, "De cerca es más grande de lo que parecía: una esfera de metal blanco, chamuscada por un lado, medio enterrada en la arena. "
+            + "La escotilla, con su ventanilla violeta, está arrancada y tirada a un par de pasos. Dentro solo cabe una nutria.", AT_POD);
+        b(Po, 320, An, "Esto no lo ha hecho nadie de aquí. Ni de ningún sitio que yo conozca. Y he visto muchos barcos, muchacho.", NONE);
+        b(Po, 580, Ne, "Mira el asiento. Está gastado, con la forma de alguien. Alguien se ha sentado aquí muchas veces... durante años.", NONE);
+        b(Po, 860, N, "Te asomas a la escotilla. En cuanto metes la cabeza, el panel del fondo se enciende solo, violeta, y la esfera entera vibra como un gato que ronronea.", POD_ON);
+        b(Po, 1100, N, "Algo te quema en el bolsillo: la piedra brillante de Pipo. Late despacio, al mismo ritmo que el panel.", NONE);
+        b(Po, 1340, Pd, "...registro de a bordo. Hablaré con una voz de este mundo. No tengo otra.", NONE);
+        b(Po, 1560, An, "(muy pálido) ...Esa es mi voz.", NONE);
+        b(Po, 1800, Pd, "Origen: Lutra, cuarto mundo del sol rojo. Carga: una cría de la casta guerrera del agua, con células saiyajin injertadas.", NONE);
+        b(Po, 2060, Ne, "¿Una cría? ¿Saiyajin...? ¿Qué es eso?", NONE);
+        b(Po, 2240, Pd, "Las células saiyajin hacen fuerte a quien las lleva. Más fuerte cuanto más sufre. Más fuerte cuanto más odia. Y se heredan.", NONE);
+        b(Po, 2520, Pd, "Costumbre de Lutra: las crías caen en un mundo con agua, crecen allí... y cuando son fuertes, lo abren.", NONE);
+        b(Po, 2760, N, "Nadie dice nada. Abrir un mundo. La voz de Anselmo lo dice como quien dice abrir una lata de sardinas.", NONE);
+        b(Po, 3000, Pd, "Primera Marea: llegada, hace sesenta y tres vueltas al sol de aquí. Una familia de nutrias recogió a la cría en la orilla "
+            + "y le puso un nombre de este mundo: Bigotes.", NONE);
+        b(Po, 3300, N, "Recuerdas al abuelo junto al fuego: su madre no le abrió la puerta a su hermano Nilo, la segunda noche de la otra Marea. "
+            + "Pero a una cría que lloraba en la orilla... a esa sí le abrió.", NONE);
+        b(Po, 3600, Pd, "Guardián del mar de este mundo: despierto. Neutralizado anoche por el piloto. Ya nada se interpone.", NONE);
+        b(Po, 3860, An, "El Ahogado... no venía a por nosotros. Venía a por él. Y nosotros ahí abajo, mirando, como si nos estuviera salvando.", NONE);
+        b(Po, 4100, Ne, "El mar no se apartó por miedo. Se apartó para dejar salir a su guardián.", NONE);
+        b(Po, 4340, Pd, "Segunda Marea: en curso. Cuando este mundo se abra del todo, el camino de vuelta a Lutra quedará libre.", NONE);
+        b(Po, 4600, Ne, "La Marea, los pueblos del valle, las ciudades a oscuras... ¿Todo eso es él?", NONE);
+        b(Po, 4780, An, "Todo eso es él.", NONE);
+        b(Po, 5000, Pd, "Pregunta pendiente al piloto: ¿los has encontrado ya? ...Respuesta recibida anoche: «Todos menos uno».", NONE);
+        b(Po, 5220, N, "El panel parpadea y se apaga. La esfera deja de vibrar. La piedra de tu bolsillo se enfría poco a poco.", POD_OFF);
+        b(Po, 5480, Ne, "Todos menos uno... ¿Uno de quiénes? ¿De qué está hablando?", NONE);
+        b(Po, 5720, An, "No lo sé. Pero en la torre del norte hay una nutria que llegó sola del valle, la pequeña de los Pardo. "
+            + "Si alguien vio al abuelo antes de la Marea, es ella.", NONE);
+        b(Po, 6000, Ne, "Y en la torre está Iker. (se le quiebra la voz) Si Bigotes está contando cuántos quedamos... Iker está en la cuenta.", NONE);
+        amor(Po, 6220, Ne, "(te aprieta la mano tan fuerte que duele) A la torre. Ahora. Contigo.", FOLLOW_ON);
+        amigos(Po, 6220, Ne, "A la torre. Ahora. ...Vienes, ¿verdad?", FOLLOW_ON);
+        b(Po, 6420, An, "Andando. Las piernas viejas van mejor si no se paran.", NONE);
+        // el camino (la torre se levanta si hace falta y la escena empieza al llegar: Story.podTrigger)
+        b(Po, 7000, N, "Por el camino nadie habla mucho. Anselmo se para de vez en cuando a recuperar el aliento y mira al cielo. Siempre al cielo.", NONE);
+        b(Po, 7600, Ne, "Aquella noche, en la madriguera, el abuelo nos explicó por qué las puertas son redondas: porque lo que camina dentro de la Marea es alto, y no sabe agacharse.", NONE);
+        b(Po, 7820, Ne, "Lo sabía tan bien... porque estaba hablando de sí mismo.", NONE);
+        b(Po, 8800, An, "Esa torre la levantaron los abuelos de nuestros abuelos para ver venir a los barcos malos. Nunca se les ocurrió mirar hacia arriba.", NONE);
+
+        // ---- la torre (empieza al llegar los tres)
+        b(Cn, 0, N, "La torre sigue en pie. En la puerta de hierro, junto a la nutria de tiza, alguien ha dibujado otra cosa: un círculo con una cruz dentro.", AT_TOWER);
+        b(Cn, 260, Ik, "¡Nere! ...¿Y ese es Anselmo? ¡Estás vivo, viejo cabezota!", NONE);
+        b(Cn, 460, An, "Más o menos, chaval. Más o menos.", NONE);
+        b(Cn, 700, Ne, "Iker, siéntate. Tienes que oír esto. El abuelo de la madriguera... no es de aquí. Vino del cielo, de cría, en una bola de metal. "
+            + "Y la Marea es cosa suya.", NONE);
+        b(Cn, 960, Ik, "...¿La nutria vieja? ¿La de las gafas y la bufanda verde? Nere, eso no tiene ningún...", NONE);
+        b(Cn, 1140, Li, "Yo le vi.", NONE);
+        b(Cn, 1300, N, "Junto al fuego, una nutria pequeña os mira con los ojos muy abiertos. Lleva una bufanda azul que le queda grande.", NONE);
+        b(Cn, 1520, Li, "Me llamo Lía. Lía Pardo. Él vino a mi madriguera la noche antes de la Marea. Mis padres le dieron sopa, porque era viejo y tenía frío.", NONE);
+        b(Cn, 1800, Li, "Le preguntó a mi padre cuántas familias quedaban en el valle. Y las iba apuntando en un mapa. Con cruces.", NONE);
+        b(Cn, 2060, N, "El mapa de la estantería de la madriguera. «Cada cruz es una familia que dejó de contestar», decía el abuelo. "
+            + "No dejaron de contestar: él las tachó antes.", NONE);
+        b(Cn, 2340, Li, "Luego me miró a los ojos mucho rato. Me dolían. Y dijo: «Esta no. Esta no es de los míos». Y se fue. Esa noche vino la Marea.", NONE);
+        b(Cn, 2620, An, "«De los míos». Buscaba a los suyos. A los que llevan su sangre... sus células.", NONE);
+        b(Cn, 2860, Ne, "Todos menos uno... (se queda sin aire) Pipo. Pipo es su nieto.", NONE);
+        b(Cn, 3060, Ik, "¿Y la madre? ¿La nutria que os abrió la puerta?", NONE);
+        b(Cn, 3240, Ne, "Ruma. Se quedaron solos con él. Llevan días solos con él.", NONE);
+        b(Cn, 3460, Ik, "La madriguera está al sur, a medio día de camino. Id ya. Yo no puedo dejar a estos solos: los pastores no se tienen en pie y Lía no tiene a nadie más.", NONE);
+        b(Cn, 3720, Li, "¿Vais a buscar a Pipo? ...Decidle que yo también tengo una piedra brillante. Que se la enseño si vuelve.", NONE);
+        amor(Cn, 3980, Ik, "(a ti, en voz baja) Oye. Cuídamela. Otra vez.", NONE);
+        amor(Cn, 4140, Ne, "Me cuido yo sola, tonto. ...Pero gracias.", NONE);
+        amigos(Cn, 3980, Ik, "(a ti, en voz baja) Oye. Tráemela de vuelta. Es lo único que tengo.", NONE);
+        b(Cn, 4400, An, "Andando. Si al abuelo solo le falta uno, no nos va a esperar.", FOLLOW_ON);
+        // el camino a la madriguera (la loma y su agujero, y entrar al salon: Story.councilTrigger)
+        b(Cn, 5200, Ne, "Pipo me regaló una piedra brillante la primera noche. Y a ti otra, ¿verdad? Ese crío regala piedras como quien reparte abrazos.", NONE);
+        b(Cn, 6400, N, "A medio camino, en la ceniza, hay huellas de nutria adulta. Van hacia el sur, hacia la madriguera. Pisadas tranquilas, sin prisa, de quien vuelve a casa.", NONE);
+        amor(Cn, 7600, Ne, "Si llegamos tarde... (no termina la frase. Te coge de la mano y ya no la suelta)", NONE);
+
+        // ---- la madriguera vacia (empieza al entrar en el salon)
+        b(Ns, 0, N, "El salón está frío. El fuego, apagado. Por el agujero del techo entran la luz gris y un poco de ceniza, que cae despacio sobre la alfombra.", AT_NEST);
+        b(Ns, 260, N, "El sitio del abuelo está vacío. Las mantas del heno de Pipo, revueltas. Y junto a la chimenea, en el suelo, hecha un ovillo... Ruma.", NONE);
+        b(Ns, 480, Ne, "¡Ruma! ¡Ruma, somos nosotros!", NONE);
+        b(Ns, 720, M, "(con un hilo de voz) ...Forastero. Has vuelto. Sabía que volverías. Siempre vuelve quien tiene adónde volver.", NONE);
+        b(Ns, 980, M, "Vino anoche. Entró por la puerta, como siempre. Se sacudió la ceniza de los bigotes. Me dio un beso en la frente.", NONE);
+        b(Ns, 1260, M, "Luego cogió a Pipo en brazos, dormido... y dijo que se lo llevaba a casa. A su casa de verdad. Más allá del cielo.", NONE);
+        b(Ns, 1540, M, "Le mordí. Le mordí con todas mis fuerzas. Y él ni se movió. Solo me miró, triste. Como se mira un mueble viejo que ya no cabe en la casa nueva.", NONE);
+        b(Ns, 1820, An, "(arrodillándose a su lado) Ruma, no hables. Guarda el aire.", NONE);
+        b(Ns, 2000, M, "No... escuchadme. Dijo que para volver a su mundo tiene que romper este. Entero. Que la Marea solo era... levantar la tapa.", NONE);
+        b(Ns, 2300, M, "Y cuando le mordí... se le rompió la cara. Como barro seco. Debajo había otra cosa. De pie, como vosotros. Alta, más alta que la puerta. Y dorada.", NONE);
+        b(Ns, 2600, N, "Por el agujero del techo cae un poco más de ceniza. Nadie dice nada.", NONE);
+        b(Ns, 2800, Ne, "(cogiéndole la zarpa) Vamos a traer a Pipo. Te lo prometo, Ruma. Te lo prometo.", NONE);
+        // Anselmo va al telar a por la bufanda y te la da (Story.act, GIVE_SCARF)
+        b(Ns, 3060, M, "La bufanda... la roja. La que te estaba tejiendo, forastero. Está en el telar. No me dio tiempo a acabarla.", GIVE_SCARF);
+        b(Ns, 3560, M, "Cuidad de Pipo. Es... es muy pequeño para tener tanta fuerza.", NONE);
+        b(Ns, 3820, N, "Ruma cierra los ojos. Respira una vez más, muy despacio, como cuando dormía junto al fuego. Y ya no vuelve a respirar.", RUMA_DIES);
+        amor(Ns, 4100, N, "Nerea se abraza a ti y llora sin hacer ruido, con la cara escondida en tu hombro.", NONE);
+        amigos(Ns, 4100, N, "Nerea se tapa la cara con las manos. Llora sin hacer ruido.", NONE);
+        b(Ns, 4360, An, "Se ha ido como se van las madres. Pensando en otro.", NONE);
+        b(Ns, 4600, -1, null, NEXT);
+
+        // ---- despues: la radio, la estela dorada, el norte
+        b(E5, 300, N, "Pasa un rato largo. Nadie se atreve a ser el primero en levantarse.", NONE);
+        b(E5, 600, Ra, "...kzzt... ¿mamá? ...Mamá, el abuelo dice que desde aquí arriba el mundo parece una canica... que ya casi estamos... kzzt...", NONE);
+        b(E5, 860, Ne, "¡Es Pipo! ¡Es su voz!", NONE);
+        b(E5, 1060, An, "O algo que ha aprendido su voz. Ya no sabemos qué es qué, muchacha.", NONE);
+        b(E5, 1300, Ra, "...kzzt... abuelo, ¿por qué brillas? ...¿Abuelo? Abuelo, me haces daño... kzzt...", NONE);
+        b(E5, 1520, N, "La radio se calla de golpe.", STREAK);
+        b(E5, 1580, N, "Por el agujero del techo entra una luz dorada: algo cruza el cielo, muy alto, de sur a norte, dejando una estela de fuego como un cometa.", NONE);
+        b(E5, 1980, -1, null, FX_RUMBLE);
+        b(E5, 2040, N, "Muy lejos, hacia el norte, el suelo retumba. Una sola vez. Como si algo enorme hubiera aterrizado.", NONE);
+        b(E5, 2300, Ne, "Hacia el norte... (se pone blanca) La torre. Iker. ¡IKER!", NONE);
+        b(E5, 2500, An, "Ya no se esconde. Ya no le hace falta.", NONE);
+        amor(E5, 2740, Ne, "(te coge la cara con las dos manos) Pase lo que pase ahí arriba... tú y yo, juntos. ¿Me oyes? Juntos.", NONE);
+        amigos(E5, 2740, Ne, "Pase lo que pase ahí arriba... no me dejes sola. Por favor.", NONE);
+        b(E5, 3020, N, "Te llevas la mano al bolsillo. La piedra de Pipo arde. Y por un instante, solo un instante, ves tu propio pulso latir dorado bajo la piel.", FX_OMEN);
+        b(E5, 3340, -1, null, TITLE_END5);
 
         int n = ROWS.size();
         PH = new int[n];
@@ -610,7 +755,7 @@ public final class Script {
     /** Autocomprobacion al arrancar: cada fase tiene salida, la decision tiene plazo y la tormenta dura ~2 dias de juego. */
     public static void selfCheck() {
         int[] exits = {Phase.INSIDE, Phase.STORM, Phase.STORM2, Phase.AFTER, Phase.RUINS, Phase.TOWER, Phase.END2, Phase.HEART, Phase.FARO,
-            Phase.MESA, Phase.ALZA};
+            Phase.MESA, Phase.ALZA, Phase.NEST};
         for (int ph : exits) {
             if (lastAt(ph, NEXT) < 0) {
                 throw new IllegalStateException("La fase " + ph + " no tiene NEXT");
@@ -618,6 +763,12 @@ public final class Script {
         }
         if (lastAt(Phase.ALZA, CINE) != 0 || lastAt(Phase.ALZA, ROOF) != Cine.T_LAUNCH || lastAt(Phase.ALZA, NEXT) <= Cine.LEN) {
             throw new IllegalStateException("La cinematica del faro: CINE en 0, ROOF al despegar y NEXT despues de Cine.LEN");
+        }
+        // capitulo 5: la capsula sale antes de que os pongais en marcha; Ruma se despide (bufanda) antes de morir, y muere antes de salir de NEST
+        if (lastAt(Phase.END4, POD_SPIT) < 0 || lastAt(Phase.END4, POD_SPIT) > lastAt(Phase.END4, FOLLOW_ON)
+            || lastAt(Phase.NEST, GIVE_SCARF) > lastAt(Phase.NEST, RUMA_DIES) || lastAt(Phase.NEST, RUMA_DIES) > lastAt(Phase.NEST, NEXT)
+            || lastAt(Phase.END5, TITLE_END5) < 0) {
+            throw new IllegalStateException("Capitulo 5: POD_SPIT antes de FOLLOW_ON, GIVE_SCARF antes de RUMA_DIES antes de NEXT, y TITLE_END5");
         }
         if (lastAt(Phase.HEART, LOVE_ASK) < 0 || lastAt(Phase.HEART, LOVE_ASK) > lastAt(Phase.HEART, KISS)) {
             throw new IllegalStateException("El barco necesita LOVE_ASK antes del beso");

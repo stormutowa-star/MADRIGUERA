@@ -16,14 +16,14 @@ public final class Cine {
 
     /**
      * Altura del fuste (igual que Coast.H) y donde se pone el abuelo: de pie en el borde norte de la cupula (sobre la mitad
-     * alta del escalon de cobre). Desde ahi ve el mar seco por encima de la galeria, y desde la arena se le ve a el.
+     * alta del escalon de cobre). Desde ahi ve el fondo al descubierto por encima de la galeria, y desde la arena se le ve a el.
      */
     public static final int H = 26;
     public static final double[] TOP = {0.0, H + 5, -1.75};
-    /** La sima en mitad del mar seco: centro, radio, hondura y a cuanto queda el agua bajo el borde. */
+    /** La sima en mitad del fondo que dejo el mar al apartarse: centro, radio, hondura y a cuanto queda el agua bajo el borde. */
     public static final int SIMA_X = -13, SIMA_Z = -27, SIMA_R = 7, SIMA_DEPTH = 14, SIMA_WATER = 3;
     /**
-     * Donde estais los tres: abajo, en la arena del mar seco, a 23 bloques de la torre (mas cerca, la galeria del faro
+     * Donde estais los tres: abajo, en la arena que dejo el mar al apartarse, a 23 bloques de la torre (mas cerca, la galeria del faro
      * tapa la cupula). Mirando a la sima, Nerea a tu izquierda y Anselmo a tu derecha.
      */
     public static final double[] PLAYER = {7.0, -22.0}, NEREA = {6.7, -20.6}, ANSELMO = {7.6, -23.4};

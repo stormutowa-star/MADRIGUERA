@@ -19,6 +19,8 @@ public record Burrow(BlockPos origin, Direction fwd, int steps) {
     public static final int IKER = 7;
     /** Anselmo, el farero (capitulo 3). Mismo numero que el hablante Script.ANSELMO. */
     public static final int ANSELMO = 8;
+    /** Lia Pardo, la nutria pequena del valle que llego sola a la torre (capitulo 5). Mismo numero que el hablante Script.PARDO. */
+    public static final int PARDO = 9;
 
     public Direction right() {
         return fwd.getClockWise();
@@ -106,6 +108,25 @@ public record Burrow(BlockPos origin, Direction fwd, int steps) {
     /** Suelo libre junto al heno, desde donde Pipo salta encima. */
     public BlockPos hayFoot() {
         return at(10, -5, 0);
+    }
+
+    /** Capitulo 5: el agujero que dejo el abuelo al salir volando (centro, sobre la alfombra). */
+    public BlockPos hole() {
+        return at(6, 0, 5);
+    }
+
+    /** Capitulo 5: Nerea y Anselmo, de rodillas junto a Ruma (que esta en su sitio, home(MOTHER), junto a la chimenea). */
+    public BlockPos nestSpot(int role) {
+        return role == GIRL ? at(9, 2, 0) : at(9, 1, 0);
+    }
+
+    /** El telar de Ruma (pared derecha) y el suelo libre delante de el. */
+    public BlockPos loom() {
+        return at(10, 6, 0);
+    }
+
+    public BlockPos loomFront() {
+        return at(10, 5, 0);
     }
 
     public Vec3 hallCenter() {

@@ -22,6 +22,7 @@ import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.BlockParticleOption;
+import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ItemParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.ClickEvent;
@@ -53,6 +54,7 @@ import net.minecraft.world.item.component.ItemLore;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.AbstractFurnaceBlock;
+import net.minecraft.world.level.block.CampfireBlock;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -64,6 +66,7 @@ import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.event.server.ServerStoppedEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
+import org.joml.Vector3f;
 
 /**
  * Director de la historia (servidor). Mantiene el ECS de actores y frases y ejecuta los sistemas cada tick:
@@ -80,7 +83,9 @@ public final class Story {
     private static long radioCd;
     // efectos de las etapas de una tarea (StoryEcs.Step.fx)
     private static final int F_NONE = 0, F_SWING = 1, F_LOG = 2, F_STIR = 3, F_KNEAD = 4, F_OVEN_ON = 5, F_OVEN_OFF = 6, F_SOUP = 7,
-        F_BREAD = 8, F_BLANKET = 9, F_LIE = 10, F_HOLD = 11, F_DRAW = 12, F_MAP = 13, F_LETIN = 14, F_LAP = 15, F_HUG = 16;
+        F_BREAD = 8, F_BLANKET = 9, F_LIE = 10, F_HOLD = 11, F_DRAW = 12, F_MAP = 13, F_LETIN = 14, F_LAP = 15, F_HUG = 16, F_SCARF = 17;
+    /** Bits de BurrowData.signs del capitulo 5: la madriguera ya tiene su agujero, ya se ha visto, Ruma ha muerto. */
+    private static final int NEST_READY = 32, NEST_SEEN = 64, RUMA_DEAD = 128;
 
     private Story() {
     }
@@ -113,6 +118,7 @@ public final class Story {
         }
         triggerSystem(sl, d);
         roofSystem(sl);
+        streakSystem(sl);
         routeSystem(sl, d);
         choreSystem(sl, d);
         if (sl.getGameTime() % 10 == 0) {
@@ -164,7 +170,7 @@ public final class Story {
         }
         BurrowData d = BurrowData.get(sl);
         UUID u = en.getUUID();
-        if (d.built() && !u.equals(d.girl) && !u.equals(d.iker) && !u.equals(d.anselmo) && !Arrays.asList(d.otters).contains(u)) {
+        if (d.built() && !u.equals(d.girl) && !u.equals(d.iker) && !u.equals(d.anselmo) && !u.equals(d.pardo) && !Arrays.asList(d.otters).contains(u)) {
             e.setCanceled(true);
         }
     }
@@ -177,6 +183,7 @@ public final class Story {
         ROOF.clear();
         roofC = null;
         cineP = null;
+        streakT = -1;
     }
 
     @SubscribeEvent
@@ -266,6 +273,10 @@ public final class Story {
         if (n > Phase.HEART && d.love == 0) {
             d.love = Script.LOVED;
         }
+        if (n >= Phase.POD && c.getSource().getPlayer() != null) {
+            jumpChapter5(ow, d, c.getSource().getPlayer(), n);
+            return 1;
+        }
         if (n >= Phase.FARO && c.getSource().getPlayer() != null) {
             // saltar al faro: se levanta (si hace falta) y te deja delante de la puerta
             ServerPlayer p = c.getSource().getPlayer();
@@ -296,6 +307,58 @@ public final class Story {
         }
         setPhase(ow, d, n);
         return 1;
+    }
+
+    /**
+     * /madriguera fase 23..26: te lleva a la capsula (y la hace salir), a la torre (con Iker y Lia), o al salon de la
+     * madriguera (con su agujero y Ruma; en la 26, Ruma ya se ha ido). Nerea y Anselmo, siempre con vosotros.
+     */
+    private static void jumpChapter5(ServerLevel sl, BurrowData d, ServerPlayer p, int n) {
+        emptyBurrow(sl, d);
+        d.follow = false;
+        Burrow b = d.burrow;
+        BlockPos to;
+        float yaw;
+        if (n == Phase.POD) {
+            BlockPos xz = Coast.faroXZ(b);
+            sl.getChunk(xz.getX() >> 4, xz.getZ() >> 4);
+            ensureFaro(sl, d);
+            ensurePod(sl, d);
+            BlockPos pod = Coast.pod(d);
+            d.girlHome = Coast.podGirl(pod);
+            d.anselmoHome = Coast.podAnselmo(pod);
+            to = pod.offset(3, 0, 0);
+            yaw = 90.0F; // mirando al oeste, a la escotilla
+        } else if (n == Phase.COUNCIL) {
+            BlockPos xz = North.towerXZ(b);
+            sl.getChunk(xz.getX() >> 4, xz.getZ() >> 4);
+            ensureTowerFolk(sl, d);
+            BlockPos c = North.tower(d);
+            d.girlHome = North.girlHome(c);
+            d.anselmoHome = North.anselmoHome(c);
+            to = North.behindDoor(c);
+            yaw = 180.0F;
+        } else {
+            BlockPos h = b.at(6, 0, 0);
+            sl.getChunk(h.getX() >> 4, h.getZ() >> 4);
+            prepareNest(sl, d);
+            if (n == Phase.END5) {
+                d.signs |= RUMA_DEAD;
+            }
+            d.girlHome = b.nestSpot(Burrow.GIRL);
+            d.anselmoHome = b.nestSpot(Burrow.ANSELMO);
+            to = b.at(5, 0, 0);
+            yaw = b.fwd().toYRot();
+        }
+        sl.getChunk(to.getX() >> 4, to.getZ() >> 4);
+        p.stopRiding();
+        p.teleportTo(sl, to.getX() + 0.5, to.getY(), to.getZ() + 0.5, yaw, 0.0F);
+        setPhase(sl, d, n);
+        placeActor(sl, d, Burrow.GIRL, Vec3.atBottomCenterOf(d.girlHome));
+        placeActor(sl, d, Burrow.ANSELMO, Vec3.atBottomCenterOf(d.anselmoHome));
+        if (n >= Phase.NEST && (W.actor(Burrow.MOTHER) < 0 || sl.getEntity(W.uuid[W.actor(Burrow.MOTHER)]) == null)) {
+            spawnActorAt(sl, d, Burrow.MOTHER, Vec3.atBottomCenterOf(b.home(Burrow.MOTHER)));
+        }
     }
 
     /** Pone a un actor de la historia en 'at' (lo crea si no esta): para saltar de fase con /madriguera fase. */
@@ -436,6 +499,13 @@ public final class Story {
             }
             d.anselmo = null;
         }
+        if (d.pardo != null) {
+            Entity e = sl.getEntity(d.pardo);
+            if (e != null) {
+                e.discard();
+            }
+            d.pardo = null;
+        }
     }
 
     private static void resetChapter2(BurrowData d) {
@@ -451,23 +521,29 @@ public final class Story {
         d.restY = Integer.MIN_VALUE;
         d.faroY = Integer.MIN_VALUE;
         d.simaY = Integer.MIN_VALUE;
+        d.podY = Integer.MIN_VALUE;
     }
 
-    /** Nerea, Iker y Anselmo: fuera de la madriguera, su sitio (o seguirte) lo guarda BurrowData. */
+    /** Nerea, Iker, Anselmo y Lia: fuera de la madriguera, su sitio (o seguirte) lo guarda BurrowData. */
     private static boolean human(int role) {
-        return role == Burrow.GIRL || role == Burrow.IKER || role == Burrow.ANSELMO;
+        return role == Burrow.GIRL || role == Burrow.IKER || role == Burrow.ANSELMO || role == Burrow.PARDO;
     }
 
-    /** Capitulo 2: Nerea e Iker no tienen sitio fijo en la madriguera; su sitio (o seguirte) lo guarda BurrowData. */
+    /**
+     * Capitulo 2 en adelante: Nerea, Iker, Anselmo y Lia no tienen sitio fijo en la madriguera; su sitio (o seguirte) lo
+     * guarda BurrowData. Con d.follow te sigue Nerea; desde el final del capitulo 4, tambien Anselmo.
+     */
     private static void chapter2Home(BurrowData d, int e) {
-        boolean girl = W.role[e] == Burrow.GIRL;
-        if (girl && d.follow) {
+        int role = W.role[e];
+        boolean walker = role == Burrow.GIRL || role == Burrow.ANSELMO && d.phase >= Phase.END4;
+        if (walker && d.follow) {
             W.remove(e, StoryEcs.HOME);
             W.add(e, StoryEcs.FOLLOW);
             return;
         }
         W.remove(e, StoryEcs.FOLLOW);
-        BlockPos h = girl ? d.girlHome : W.role[e] == Burrow.IKER ? d.ikerHome : d.anselmoHome;
+        BlockPos h = role == Burrow.GIRL ? d.girlHome : role == Burrow.IKER ? d.ikerHome
+            : role == Burrow.PARDO ? (d.towerY != Integer.MIN_VALUE ? North.pardoHome(North.tower(d)) : null) : d.anselmoHome;
         if (h != null) {
             W.setHome(e, h);
         } else {
@@ -487,6 +563,9 @@ public final class Story {
                 d.t = 200; // partida guardada al final del capitulo 3 (antes de existir el 4): que empiece el capitulo 4
             }
         }
+        if (d.phase == Phase.END4 && d.t > Script.SPIT_AT + 100 && d.podY == Integer.MIN_VALUE) {
+            d.t = 1880; // partida guardada al final del capitulo 4 (antes de existir el 5): que empiece el capitulo 5
+        }
         for (int role = 0; role < 3; role++) {
             if (d.otters[role] == null) {
                 continue;
@@ -503,6 +582,9 @@ public final class Story {
         }
         if (d.anselmo != null) {
             chapter2Home(d, W.spawnActor(Burrow.ANSELMO, d.anselmo));
+        }
+        if (d.pardo != null) {
+            chapter2Home(d, W.spawnActor(Burrow.PARDO, d.pardo));
         }
         if (d.girl != null) {
             int e = W.spawnActor(Burrow.GIRL, d.girl);
@@ -711,10 +793,14 @@ public final class Story {
             case Script.FOLLOW_ON, Script.ROAD_START -> {
                 d.follow = true;
                 d.girlHome = null;
-                int g = W.actor(Burrow.GIRL);
-                if (g >= 0) {
-                    chapter2Home(d, g);
-                } else if (firstPlayer(sl) != null) {
+                for (int e = 0; e < W.hi(); e++) {
+                    if (W.has(e, StoryEcs.ACTOR) && human(W.role[e])) {
+                        cancelChore(sl, e);
+                        W.remove(e, StoryEcs.ROUTE);
+                        chapter2Home(d, e); // Nerea (y desde el capitulo 5, Anselmo) pasan a seguirte
+                    }
+                }
+                if (W.actor(Burrow.GIRL) < 0 && firstPlayer(sl) != null) {
                     spawnActorAt(sl, d, Burrow.GIRL, Vec3.atBottomCenterOf(behind(sl, firstPlayer(sl))));
                 }
             }
@@ -724,6 +810,94 @@ public final class Story {
             // ------------------------------------------------ capitulo 4
             case Script.TITLE_CH4 -> title(sl, "Capítulo 4 — Lo que el mar escondía", "Cena en el faro", ChatFormatting.GRAY);
             case Script.TITLE_END4 -> title(sl, "La Madriguera — Capítulo 4", "Continuará...", ChatFormatting.GOLD);
+            // ------------------------------------------------ capitulo 5
+            case Script.TITLE_CH5 -> {
+                title(sl, "Capítulo 5 — El descubrimiento", "Lo que escondía el abuelo", ChatFormatting.GRAY);
+                emptyBurrow(sl, d); // esa misma noche el abuelo vuelve a la madriguera y se lleva a Pipo
+            }
+            case Script.TITLE_END5 -> title(sl, "La Madriguera — Capítulo 5", "Continuará...", ChatFormatting.GOLD);
+            case Script.POD_SPIT -> {
+                if (d.faroY == Integer.MIN_VALUE) {
+                    return;
+                }
+                boolean fresh = d.podY == Integer.MIN_VALUE;
+                ensurePod(sl, d);
+                if (fresh) {
+                    // la sima revienta, escupe la capsula y esta cae humeando en el borde
+                    BlockPos sima = Coast.simaXZ(Coast.faro(d)).atY(d.simaY - Cine.SIMA_WATER);
+                    Vec3 pod = Vec3.atBottomCenterOf(Coast.pod(d));
+                    sl.sendParticles(ParticleTypes.SPLASH, sima.getX() + 0.5, sima.getY() + 0.2, sima.getZ() + 0.5, 160, 2.5, 0.3, 2.5, 0.4);
+                    sl.sendParticles(ParticleTypes.BUBBLE_POP, sima.getX() + 0.5, sima.getY() + 0.2, sima.getZ() + 0.5, 60, 2.0, 0.1, 2.0, 0.05);
+                    sl.sendParticles(ParticleTypes.CLOUD, pod.x, pod.y + 1.5, pod.z, 60, 1.6, 1.0, 1.6, 0.05);
+                    sl.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, pod.x, pod.y + 2.5, pod.z, 20, 1.2, 0.4, 1.2, 0.02);
+                    sl.playSound(null, sima, SoundEvents.PLAYER_SPLASH_HIGH_SPEED, SoundSource.AMBIENT, 4.0F, 0.5F);
+                    sl.playSound(null, BlockPos.containing(pod), SoundEvents.ANVIL_LAND, SoundSource.BLOCKS, 2.5F, 0.5F);
+                    sl.playSound(null, BlockPos.containing(pod), SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 2.0F, 0.6F);
+                }
+            }
+            case Script.AT_POD -> {
+                if (d.podY == Integer.MIN_VALUE) {
+                    return;
+                }
+                BlockPos pod = Coast.pod(d);
+                d.follow = false;
+                d.girlHome = Coast.podGirl(pod);
+                d.anselmoHome = Coast.podAnselmo(pod);
+                homesHere(sl, d);
+            }
+            case Script.POD_ON, Script.POD_OFF -> {
+                if (d.podY == Integer.MIN_VALUE) {
+                    return;
+                }
+                BlockPos pod = Coast.pod(d);
+                boolean on = act == Script.POD_ON;
+                Coast.podPanel(sl, pod, on);
+                Vec3 at = Vec3.atCenterOf(Coast.podPanel(pod));
+                sl.sendParticles(on ? ParticleTypes.REVERSE_PORTAL : ParticleTypes.SMOKE, at.x, at.y, at.z, on ? 40 : 12, 0.4, 0.4, 0.4, 0.05);
+                sl.playSound(null, Coast.podPanel(pod), on ? SoundEvents.BEACON_ACTIVATE : SoundEvents.BEACON_DEACTIVATE, SoundSource.BLOCKS, 1.5F, 0.7F);
+            }
+            case Script.AT_TOWER -> {
+                ensureTowerFolk(sl, d);
+                if (d.towerY == Integer.MIN_VALUE) {
+                    return;
+                }
+                BlockPos c = North.tower(d);
+                act(sl, d, Script.TOWER_OPEN); // por si se cerro: la puerta de hierro no se abre a mano
+                d.follow = false;
+                d.girlHome = North.girlHome(c);
+                d.anselmoHome = North.anselmoHome(c);
+                homesHere(sl, d);
+            }
+            case Script.AT_NEST -> {
+                prepareNest(sl, d);
+                d.follow = false;
+                d.girlHome = b.nestSpot(Burrow.GIRL);
+                d.anselmoHome = b.nestSpot(Burrow.ANSELMO);
+                homesHere(sl, d);
+            }
+            case Script.GIVE_SCARF -> {
+                // Anselmo va al telar, la descuelga con cuidado y te la pone en las manos
+                if (!chore(sl, Burrow.ANSELMO,
+                    new Step(new BlockPos[]{b.at(8, 1, 0), b.at(8, 5, 0), b.loomFront()}, b.loom(), 40, F_SWING, null),
+                    new Step(new BlockPos[]{b.at(8, 5, 0), b.at(8, 2, 0), null}, null, 15, F_SCARF, null),
+                    new Step(new BlockPos[]{b.nestSpot(Burrow.ANSELMO)}, null, 0, F_NONE, null))) {
+                    give(sl, b, scarf());
+                }
+            }
+            case Script.RUMA_DIES -> {
+                d.signs |= RUMA_DEAD;
+                d.setDirty();
+                int m = W.actor(Burrow.MOTHER);
+                if (m >= 0 && sl.getEntity(W.uuid[m]) instanceof NutriaEntity n) {
+                    n.setLying(2); // cierra los ojos
+                }
+            }
+            case Script.STREAK -> {
+                Vec3 h = b.hallCenter();
+                streakFrom = new Vec3(h.x, h.y + 70, h.z + 240); // de sur a norte, por encima del agujero del techo
+                streakTo = new Vec3(h.x, h.y + 58, h.z - 420);
+                streakT = 0;
+            }
             case Script.TO_TABLE -> {
                 if (d.faroY == Integer.MIN_VALUE) {
                     return;
@@ -1074,6 +1248,9 @@ public final class Story {
     /** Condiciones que no son de tiempo: el jugador se acerca, entra, abre la puerta a Nerea, sale tras la Marea. */
     private static void triggerSystem(ServerLevel sl, BurrowData d) {
         Burrow b = d.burrow;
+        if (d.phase >= Phase.POD && sl.getGameTime() % 20 == 0) {
+            rumaSystem(sl, d);
+        }
         if (d.phase == Phase.OMEN) {
             BlockPos mouth = b.outside(0);
             boolean near = false;
@@ -1158,7 +1335,15 @@ public final class Story {
             }
         } else if (d.phase == Phase.ALZA) {
             cineSystem(sl, d);
+        } else if (d.phase == Phase.POD) {
+            podTrigger(sl, d);
+        } else if (d.phase == Phase.COUNCIL) {
+            councilTrigger(sl, d);
         } else if (d.phase == Phase.END4 && d.simaY != Integer.MIN_VALUE && d.faroY != Integer.MIN_VALUE) {
+            spitTrigger(sl, d);
+            if (d.phase != Phase.END4) {
+                return;
+            }
             if (d.t == 1) {
                 for (int role : new int[]{Burrow.GIRL, Burrow.ANSELMO}) {
                     int e = W.actor(role);
@@ -1454,6 +1639,273 @@ public final class Story {
         d.anselmoHome = Coast.lantern(c);
         spawnActorAt(sl, d, Burrow.ANSELMO, Vec3.atBottomCenterOf(d.anselmoHome));
         d.setDirty();
+    }
+
+    // ================================================================== capitulo 5: el descubrimiento
+
+    /** Donde va la estela dorada (de sur a norte) y su tick; -1 = no hay estela. */
+    private static Vec3 streakFrom, streakTo;
+    private static int streakT = -1;
+    private static final int STREAK_LEN = 100;
+    private static final DustParticleOptions GOLD = new DustParticleOptions(new Vector3f(1.0F, 0.84F, 0.0F), 4.0F);
+    private static final DustParticleOptions GOLD_PALE = new DustParticleOptions(new Vector3f(1.0F, 0.91F, 0.62F), 3.0F);
+
+    /**
+     * La noche del capitulo 4 el abuelo vuelve a la madriguera y se lleva a Pipo: los dos dejan de existir para la historia
+     * (si sus entidades estan en un chunk sin cargar, onJoin las cancela al cargarlo). Ruma se queda. Se puede llamar varias veces.
+     */
+    private static void emptyBurrow(ServerLevel sl, BurrowData d) {
+        for (int role : new int[]{Burrow.ELDER, Burrow.KID}) {
+            if (d.otters[role] != null && sl.getEntity(d.otters[role]) instanceof Entity en) {
+                en.stopRiding();
+                en.discard();
+            }
+            d.otters[role] = null;
+            int e = W.actor(role);
+            if (e >= 0) {
+                W.kill(e);
+            }
+        }
+        d.kidHidden = false;
+        d.setDirty();
+    }
+
+    /** La capsula, en el borde de la sima (abre la sima si aun no estaba). */
+    private static void ensurePod(ServerLevel sl, BurrowData d) {
+        if (d.podY != Integer.MIN_VALUE || d.faroY == Integer.MIN_VALUE) {
+            return;
+        }
+        BlockPos c = Coast.faro(d);
+        if (d.simaY == Integer.MIN_VALUE) {
+            BlockPos s = Coast.simaXZ(c);
+            sl.getChunk(s.getX() >> 4, s.getZ() >> 4);
+            d.simaY = Coast.buildSima(sl, c);
+        }
+        BlockPos xz = Coast.podXZ(c);
+        sl.getChunk(xz.getX() >> 4, xz.getZ() >> 4);
+        d.podY = d.simaY; // el borde de la sima ya esta allanado: la capsula queda a su altura
+        Coast.buildPod(sl, Coast.pod(d), c);
+        d.setDirty();
+    }
+
+    /** La torre del norte (si no existia), con Iker junto a su taburete y Lia junto al fuego. */
+    private static void ensureTowerFolk(ServerLevel sl, BurrowData d) {
+        if (d.towerY == Integer.MIN_VALUE) {
+            d.towerY = North.surfaceY(sl, North.towerXZ(d.burrow));
+            North.buildTower(sl, North.tower(d));
+        }
+        BlockPos c = North.tower(d);
+        d.ikerHome = North.ikerHome(c);
+        if (d.iker == null) {
+            spawnActorAt(sl, d, Burrow.IKER, Vec3.atBottomCenterOf(d.ikerHome));
+        }
+        if (d.pardo == null) {
+            spawnActorAt(sl, d, Burrow.PARDO, Vec3.atBottomCenterOf(North.pardoHome(c)));
+        }
+        d.setDirty();
+    }
+
+    /**
+     * La madriguera vacia (una vez): el fuego apagado y frio, las dos puertas abiertas de par en par, las mantas de Pipo
+     * revueltas y, en el techo del salon, el agujero redondo y de bordes quemados por donde salio volando el abuelo.
+     */
+    private static void prepareNest(ServerLevel sl, BurrowData d) {
+        if ((d.signs & NEST_READY) != 0) {
+            return;
+        }
+        d.signs |= NEST_READY;
+        d.setDirty();
+        Burrow b = d.burrow;
+        sl.setBlock(b.fire(), Blocks.CAMPFIRE.defaultBlockState().setValue(CampfireBlock.LIT, false)
+            .setValue(CampfireBlock.FACING, b.fwd().getOpposite()), 3);
+        door(sl, b.mouthInner(), true);
+        door(sl, b.door(), true);
+        sl.setBlock(b.at(11, -5, 1), Blocks.AIR.defaultBlockState(), 3);
+        sl.setBlock(b.at(10, -4, 0), Blocks.LIGHT_BLUE_CARPET.defaultBlockState(), 3);
+        BlockPos h = b.hole();
+        Vec3 hc = Vec3.atBottomCenterOf(h);
+        for (int dx = -3; dx <= 3; dx++) {
+            for (int dz = -3; dz <= 3; dz++) {
+                int x = h.getX() + dx, z = h.getZ() + dz;
+                double dist = Math.sqrt(dx * dx + dz * dz);
+                if (dist > 2.5) {
+                    continue;
+                }
+                int top = sl.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+                for (int y = h.getY(); y < Math.max(top, h.getY() + 1) + 1; y++) {
+                    BlockPos q = new BlockPos(x, y, z);
+                    BlockState st = sl.getBlockState(q);
+                    if (dist <= 1.6) {
+                        if (!st.isAir()) {
+                            sl.setBlock(q, Blocks.AIR.defaultBlockState(), 3);
+                        }
+                    } else if (!st.isAir() && st.getFluidState().isEmpty() && y < top) {
+                        int k = (x * 31 + y * 17 + z * 13) & 3;
+                        sl.setBlock(q, (k == 0 ? Blocks.COAL_BLOCK : k == 1 ? Blocks.BLACKSTONE : Blocks.BASALT).defaultBlockState(), 3);
+                    }
+                }
+            }
+        }
+        sl.sendParticles(ParticleTypes.ASH, hc.x, hc.y - 1, hc.z, 40, 1.2, 0.5, 1.2, 0.01);
+    }
+
+    /** Tras cambiar d.girlHome / d.anselmoHome: que dejen de seguirte y vayan andando a su sitio nuevo. */
+    private static void homesHere(ServerLevel sl, BurrowData d) {
+        for (int e = 0; e < W.hi(); e++) {
+            if (W.has(e, StoryEcs.ACTOR) && (W.role[e] == Burrow.GIRL || W.role[e] == Burrow.ANSELMO)) {
+                cancelChore(sl, e);
+                W.remove(e, StoryEcs.ROUTE);
+                chapter2Home(d, e);
+                if (sl.getEntity(W.uuid[e]) instanceof Mob m) {
+                    m.getNavigation().stop();
+                }
+            }
+        }
+    }
+
+    /** La bufanda que Ruma estaba tejiendo para ti (capitulo 1: «Será roja. O lo que salga.»). */
+    private static ItemStack scarf() {
+        ItemStack s = new ItemStack(Items.RED_WOOL);
+        s.set(DataComponents.CUSTOM_NAME, Component.literal("Bufanda de Ruma (sin acabar)").withStyle(ChatFormatting.RED));
+        Style ink = Style.EMPTY.withColor(ChatFormatting.GRAY).withItalic(true);
+        s.set(DataComponents.LORE, new ItemLore(List.of(
+            Component.literal("Roja, con una vuelta torcida y las agujas todavía puestas.").withStyle(ink),
+            Component.literal("«Será roja. O lo que salga.»").withStyle(ink))));
+        return s;
+    }
+
+    /** Fin del capitulo 4: la sima escupe la capsula; al llegar a su lado empieza el capitulo 5. */
+    private static void spitTrigger(ServerLevel sl, BurrowData d) {
+        if (d.podY == Integer.MIN_VALUE) {
+            return;
+        }
+        BlockPos pod = Coast.pod(d);
+        podSmoke(sl, d, pod);
+        for (ServerPlayer p : sl.players()) {
+            // no antes de que el narrador la describa (la sima la escupe y rueda un rato)
+            if (d.t > Script.SPIT_AT + 240 && !p.isSpectator() && North.distXZ(p, pod) < 5.0 && Math.abs(p.getY() - pod.getY()) < 4) {
+                setPhase(sl, d, Phase.POD);
+                return;
+            }
+        }
+        if (d.t % 10 == 0) {
+            hint(sl, pod, "Lo que escupió la sima");
+        }
+    }
+
+    private static void podSmoke(ServerLevel sl, BurrowData d, BlockPos pod) {
+        if (d.t % 30 == 0) {
+            Vec3 at = Vec3.atBottomCenterOf(pod).add(-1.5, 2.2, 0);
+            sl.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, at.x, at.y, at.z, 2, 0.6, 0.2, 0.6, 0.01);
+        }
+        if (d.t % 6 == 0 && Coast.podLit(sl, pod)) {
+            // mientras habla, el panel late y suelta chispas violetas
+            Vec3 at = Vec3.atCenterOf(Coast.podPanel(pod));
+            sl.sendParticles(ParticleTypes.REVERSE_PORTAL, at.x + 0.6, at.y, at.z, 3, 0.2, 0.4, 0.4, 0.02);
+        }
+    }
+
+    /** La capsula y luego el camino a la torre: la torre (si hace falta) y su gente aparecen al acercarte; al llegar, la escena. */
+    private static void podTrigger(ServerLevel sl, BurrowData d) {
+        if (d.podY != Integer.MIN_VALUE) {
+            podSmoke(sl, d, Coast.pod(d));
+        }
+        if (!d.follow) {
+            return;
+        }
+        BlockPos tower = North.towerXZ(d.burrow);
+        Entity g = girl(sl);
+        for (ServerPlayer p : sl.players()) {
+            if (p.isSpectator()) {
+                continue;
+            }
+            double dt = North.distXZ(p, tower);
+            if (dt < 96 && sl.hasChunkAt(tower) && (d.towerY == Integer.MIN_VALUE || d.iker == null || d.pardo == null)) {
+                ensureTowerFolk(sl, d);
+            }
+            if (d.towerY != Integer.MIN_VALUE && dt < 14 && (g == null || g.distanceToSqr(p) < 30 * 30)) {
+                setPhase(sl, d, Phase.COUNCIL);
+                return;
+            }
+        }
+        if (d.t % 10 == 0) {
+            hint(sl, tower, "Torre del norte");
+        }
+    }
+
+    /** De la torre a la madriguera: la loma con su agujero (se prepara al acercarte) y entrar en el salon. */
+    private static void councilTrigger(ServerLevel sl, BurrowData d) {
+        if (!d.follow) {
+            return;
+        }
+        Burrow b = d.burrow;
+        BlockPos mouth = b.outside(0);
+        for (ServerPlayer p : sl.players()) {
+            if (p.isSpectator()) {
+                continue;
+            }
+            double dm = North.distXZ(p, mouth);
+            if (dm < 80 && sl.hasChunkAt(b.hole()) && sl.hasChunkAt(mouth)) {
+                prepareNest(sl, d);
+            }
+            if ((d.signs & NEST_READY) != 0 && (d.signs & NEST_SEEN) == 0 && dm < 28) {
+                d.signs |= NEST_SEEN;
+                W.say(Script.NARR, "Desde lejos ya se ve: la loma de la madriguera tiene un agujero en lo alto. Redondo, de bordes negros, "
+                    + "como si algo hubiera salido de dentro hacia arriba. Y la puerta redonda está abierta de par en par.", 0);
+                W.say(Burrow.GIRL, "Está abierta... Ruma nunca deja la puerta abierta. Nunca.", 180);
+                for (ServerPlayer q : sl.players()) {
+                    Net.fx(q, Script.FX_OMEN - Script.FX_BASE);
+                }
+            }
+            if (b.inHall(p.blockPosition())) {
+                setPhase(sl, d, Phase.NEST);
+                return;
+            }
+        }
+        if (d.t % 10 == 0) {
+            hint(sl, mouth, "La madriguera");
+        }
+    }
+
+    /**
+     * Ruma, en el capitulo 5: hecha un ovillo junto a la chimenea, con los ojos abiertos; cuando muere, con los ojos cerrados.
+     * Se mira cada segundo porque su entidad solo existe cuando su chunk esta cargado (se acuesta en cuanto aparece).
+     */
+    private static void rumaSystem(ServerLevel sl, BurrowData d) {
+        int e = W.actor(Burrow.MOTHER);
+        if (e < 0 || !(sl.getEntity(W.uuid[e]) instanceof NutriaEntity n)) {
+            return;
+        }
+        int lie = (d.signs & RUMA_DEAD) != 0 ? 2 : 1;
+        if (n.lying() != lie) {
+            n.setLying(lie);
+        }
+        n.busy = true;
+    }
+
+    /** La estela dorada: una cabeza de luz que cruza el cielo en STREAK_LEN ticks dejando polvo dorado (visible de lejos). */
+    private static void streakSystem(ServerLevel sl) {
+        if (streakT < 0 || streakFrom == null) {
+            return;
+        }
+        float k = streakT / (float) STREAK_LEN;
+        Vec3 at = streakFrom.lerp(streakTo, k);
+        for (ServerPlayer p : sl.players()) {
+            sl.sendParticles(p, GOLD, true, at.x, at.y, at.z, 24, 0.9, 0.9, 0.9, 0.0);
+            sl.sendParticles(p, GOLD_PALE, true, at.x, at.y, at.z, 12, 0.4, 0.4, 0.4, 0.0);
+            sl.sendParticles(p, ParticleTypes.END_ROD, true, at.x, at.y, at.z, 6, 0.3, 0.3, 0.3, 0.02);
+            if (streakT % 3 == 0) {
+                sl.sendParticles(p, ParticleTypes.FLASH, true, at.x, at.y, at.z, 1, 0.0, 0.0, 0.0, 0.0);
+            }
+            if (streakT == STREAK_LEN / 3) {
+                // pasa por encima: un silbido de ki que se oye desde abajo
+                sl.playSound(null, p.getX(), p.getY() + 12, p.getZ(), Reg.KI_AURA, SoundSource.AMBIENT, 1.6F, 0.8F);
+                sl.playSound(null, p.getX(), p.getY() + 12, p.getZ(), SoundEvents.FIREWORK_ROCKET_LARGE_BLAST_FAR, SoundSource.AMBIENT, 2.0F, 0.5F);
+            }
+        }
+        if (++streakT > STREAK_LEN) {
+            streakT = -1;
+        }
     }
 
     // ================================================================== capitulo 4: la cinematica del faro (lado servidor)
@@ -2065,6 +2517,11 @@ public final class Story {
                 sound(sl, m.blockPosition(), SoundEvents.BOOK_PAGE_TURN, 0.8F);
             }
             case F_LETIN -> letIn(sl, b);
+            case F_SCARF -> {
+                m.swing(InteractionHand.MAIN_HAND);
+                give(sl, b, scarf());
+                sound(sl, m.blockPosition(), SoundEvents.WOOL_PLACE, 0.8F);
+            }
             default -> {
             }
         }
@@ -2140,7 +2597,8 @@ public final class Story {
         }
         if (m instanceof NutriaEntity n) {
             n.setRole(role);
-            n.setLying(role == Burrow.KID && d.kidHidden ? (d.phase == Phase.STORM ? 2 : 1) : 0);
+            n.setLying(role == Burrow.KID && d.kidHidden ? (d.phase == Phase.STORM ? 2 : 1)
+                : role == Burrow.MOTHER && d.phase >= Phase.POD ? ((d.signs & RUMA_DEAD) != 0 ? 2 : 1) : 0);
         }
         float yaw = d.burrow.fwd().getOpposite().toYRot();
         m.moveTo(at.x, at.y, at.z, yaw, 0.0F);
@@ -2153,6 +2611,8 @@ public final class Story {
             d.iker = m.getUUID();
         } else if (role == Burrow.ANSELMO) {
             d.anselmo = m.getUUID();
+        } else if (role == Burrow.PARDO) {
+            d.pardo = m.getUUID();
         } else {
             d.otters[role] = m.getUUID();
         }
@@ -2189,9 +2649,16 @@ public final class Story {
             msg = Component.literal("[Radio] ").withStyle(ChatFormatting.DARK_AQUA, ChatFormatting.BOLD)
                 .append(Component.literal(text).withStyle(Style.EMPTY.withColor(ChatFormatting.AQUA).withBold(false).withItalic(true)));
             if (d.built()) {
-                BlockPos radio = d.phase >= Phase.FARO && d.faroY != Integer.MIN_VALUE ? Coast.radio(Coast.faro(d))
-                    : d.phase >= Phase.TOWER && d.towerY != Integer.MIN_VALUE ? North.radio(North.tower(d)) : d.burrow.radio();
-                sl.playSound(null, radio, Reg.RADIO_SND, SoundSource.BLOCKS, 1.0F, 1.0F);
+                sl.playSound(null, radioPos(d), Reg.RADIO_SND, SoundSource.BLOCKS, 1.0F, 1.0F);
+            }
+        } else if (who == Script.POD) {
+            // la capsula habla con la voz de Anselmo, que aprendio por las radios
+            msg = Component.literal("[" + Script.NAMES[who] + "] ").withStyle(ChatFormatting.DARK_PURPLE, ChatFormatting.BOLD)
+                .append(Component.literal(text).withStyle(Style.EMPTY.withColor(ChatFormatting.LIGHT_PURPLE).withBold(false).withItalic(true)));
+            if (d.built() && d.podY != Integer.MIN_VALUE) {
+                BlockPos panel = Coast.podPanel(Coast.pod(d));
+                sl.playSound(null, panel, Reg.RADIO_SND, SoundSource.BLOCKS, 1.0F, 0.75F);
+                sl.playSound(null, panel, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.BLOCKS, 1.0F, 0.6F);
             }
         } else if (who == Script.VOICE) {
             msg = Component.literal(Script.NAMES[who] + ": ").withStyle(ChatFormatting.DARK_RED, ChatFormatting.ITALIC)
@@ -2199,7 +2666,7 @@ public final class Story {
         } else {
             ChatFormatting c = who == Burrow.ELDER ? ChatFormatting.GOLD : who == Burrow.MOTHER ? ChatFormatting.LIGHT_PURPLE
                 : who == Burrow.GIRL ? ChatFormatting.RED : who == Burrow.IKER ? ChatFormatting.YELLOW
-                : who == Burrow.ANSELMO ? ChatFormatting.BLUE : ChatFormatting.AQUA;
+                : who == Burrow.ANSELMO ? ChatFormatting.BLUE : who == Burrow.PARDO ? ChatFormatting.GREEN : ChatFormatting.AQUA;
             msg = Component.literal(Script.NAMES[who]).withStyle(c, ChatFormatting.BOLD).append(Component.literal(": " + text).withStyle(ChatFormatting.WHITE));
             int e = W.actor(who);
             if (e >= 0 && sl.getEntity(W.uuid[e]) instanceof Mob m) {
@@ -2210,6 +2677,21 @@ public final class Story {
         for (ServerPlayer p : sl.players()) {
             p.sendSystemMessage(msg);
         }
+    }
+
+    /** De donde sale la voz de la radio: la de la madriguera, la de la torre o la de la casa del faro, segun por donde vaya la historia. */
+    private static BlockPos radioPos(BurrowData d) {
+        boolean tower = d.towerY != Integer.MIN_VALUE, faro = d.faroY != Integer.MIN_VALUE;
+        if (d.phase >= Phase.NEST) {
+            return d.burrow.radio();
+        }
+        if (d.phase >= Phase.COUNCIL && tower) {
+            return North.radio(North.tower(d));
+        }
+        if (d.phase >= Phase.FARO && faro) {
+            return Coast.radio(Coast.faro(d));
+        }
+        return d.phase >= Phase.TOWER && tower ? North.radio(North.tower(d)) : d.burrow.radio();
     }
 
     /** Boca + miradas: quien habla mira a 'to' (o al actor mas cercano), y los demas que estan cerca miran a quien habla. */
@@ -2253,7 +2735,13 @@ public final class Story {
     public static void chatter(ServerLevel sl, NutriaEntity m, ServerPlayer p) {
         BurrowData d = BurrowData.get(p.server.overworld());
         int role = m.role();
-        String[] pool = d.phase >= Phase.DAWN ? Script.CHAT_LATE[role] : d.phase >= Phase.INSIDE ? Script.CHAT[role] : Script.CHAT_EARLY[role];
+        if (role == Burrow.MOTHER && d.phase >= Phase.POD && (d.signs & RUMA_DEAD) != 0) {
+            p.sendSystemMessage(Component.literal(Script.RUMA_GONE).withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC));
+            return;
+        }
+        String[] pool = role == Burrow.PARDO ? Script.CHAT_PARDO
+            : role == Burrow.MOTHER && d.phase >= Phase.POD ? Script.CHAT_RUMA_5
+            : d.phase >= Phase.DAWN ? Script.CHAT_LATE[role] : d.phase >= Phase.INSIDE ? Script.CHAT[role] : Script.CHAT_EARLY[role];
         if (d.phase == Phase.AFTER) {
             pool = new String[]{"Shhh... (te pone una zarpa en los labios)"};
         }
@@ -2286,7 +2774,9 @@ public final class Story {
 
     /** Clic derecho sobre Anselmo. */
     public static void chatterAnselmo(ServerLevel sl, AnselmoEntity m, ServerPlayer p) {
-        String line = Script.CHAT_ANSELMO[sl.random.nextInt(Script.CHAT_ANSELMO.length)];
+        int ph = BurrowData.get(p.server.overworld()).phase;
+        String[] pool = ph >= Phase.POD ? Script.CHAT_ANSELMO_5 : Script.CHAT_ANSELMO;
+        String line = pool[sl.random.nextInt(pool.length)];
         voice(sl, m, line, p);
         p.sendSystemMessage(Component.literal("Anselmo").withStyle(ChatFormatting.BLUE).append(Component.literal(": " + line).withStyle(ChatFormatting.WHITE)));
     }

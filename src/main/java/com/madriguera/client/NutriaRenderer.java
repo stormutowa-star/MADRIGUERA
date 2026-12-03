@@ -11,7 +11,8 @@ public class NutriaRenderer extends MobRenderer<NutriaEntity, NutriaModel> {
     private static final ResourceLocation[] TEX = {
         Reg.id("textures/entity/nutria_abuelo.png"),
         Reg.id("textures/entity/nutria_madre.png"),
-        Reg.id("textures/entity/nutria_cria.png")
+        Reg.id("textures/entity/nutria_cria.png"),
+        Reg.id("textures/entity/nutria_pardo.png")
     };
 
     public NutriaRenderer(EntityRendererProvider.Context ctx) {
@@ -20,13 +21,13 @@ public class NutriaRenderer extends MobRenderer<NutriaEntity, NutriaModel> {
 
     @Override
     protected void scale(NutriaEntity e, PoseStack pose, float partial) {
-        float s = e.role() == 2 ? 0.55F : e.role() == 0 ? 0.78F : 0.74F;
+        float s = e.role() == 2 ? 0.55F : e.role() == NutriaEntity.PARDO ? 0.58F : e.role() == 0 ? 0.78F : 0.74F;
         pose.scale(s, s, s);
         this.shadowRadius = 0.45F * s;
     }
 
     @Override
     public ResourceLocation getTextureLocation(NutriaEntity e) {
-        return TEX[e.role()];
+        return TEX[e.role() == NutriaEntity.PARDO ? 3 : e.role()];
     }
 }

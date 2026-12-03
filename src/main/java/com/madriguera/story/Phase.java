@@ -22,13 +22,18 @@ public final class Phase {
     public static final int ROAD = 15;    // camino de la costa con Nerea (el farol que nadie encendio)
     public static final int HEART = 16;   // el barco varado: Nerea se confiesa y tu decides (ventana en mitad de la pantalla)
     public static final int COAST = 17;   // el resto del camino hasta el faro
-    public static final int FARO = 18;    // el mar ha desaparecido; Anselmo baja de la linterna; «os vi llegar a los tres»
+    public static final int FARO = 18;    // el mar se ha apartado del cabo; Anselmo baja de la linterna; «os vi llegar a los tres»
     public static final int END3 = 19;    // final abierto del capitulo 3 (y el puente al 4: Anselmo os mete en la casa)
     // ---- capitulo 4: lo que el mar escondia
     public static final int MESA = 20;    // la cena en la casa del farero; tiembla todo
     public static final int ALZA = 21;    // la cinematica: el Ahogado sale de la sima; el abuelo Bigotes, en lo alto del faro
-    public static final int END4 = 22;    // final abierto del capitulo 4
-    public static final int LAST = END4;
+    public static final int END4 = 22;    // final abierto del capitulo 4 (y el puente al 5: la sima escupe la capsula)
+    // ---- capitulo 5: el descubrimiento
+    public static final int POD = 23;     // la capsula de Lutra habla con la voz de Anselmo; luego, camino de la torre
+    public static final int COUNCIL = 24; // en la torre: lo que sabe la nutria Pardo; luego, camino de la madriguera
+    public static final int NEST = 25;    // la madriguera vacia: Ruma, moribunda
+    public static final int END5 = 26;    // la radio con la voz de Pipo, la estela dorada; final abierto del capitulo 5
+    public static final int LAST = END5;
 
     /** Fases en las que arriba ruge la tormenta. */
     public static boolean storming(int p) {

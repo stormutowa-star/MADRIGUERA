@@ -42,8 +42,13 @@ public final class BurrowData extends SavedData {
     public boolean asking;
     /** Altura del suelo del barco varado y del faro; MIN_VALUE = aun sin construir. */
     public int restY = Integer.MIN_VALUE, faroY = Integer.MIN_VALUE;
-    /** Capitulo 4: altura del borde de la sima del mar seco; MIN_VALUE = aun sin abrir. */
+    /** Capitulo 4: altura del borde de la sima del fondo al descubierto; MIN_VALUE = aun sin abrir. */
     public int simaY = Integer.MIN_VALUE;
+    // ---- capitulo 5
+    /** Lia Pardo, la nutria del valle que esta en la torre. */
+    public UUID pardo;
+    /** Altura del suelo donde quedo la capsula que escupio la sima; MIN_VALUE = aun no ha salido. */
+    public int podY = Integer.MIN_VALUE;
 
     public static BurrowData get(ServerLevel level) {
         return level.getDataStorage().computeIfAbsent(new SavedData.Factory<>(BurrowData::new, BurrowData::load, null), "madriguera");
@@ -86,6 +91,10 @@ public final class BurrowData extends SavedData {
         d.restY = tag.contains("RestY") ? tag.getInt("RestY") : Integer.MIN_VALUE;
         d.faroY = tag.contains("FaroY") ? tag.getInt("FaroY") : Integer.MIN_VALUE;
         d.simaY = tag.contains("SimaY") ? tag.getInt("SimaY") : Integer.MIN_VALUE;
+        if (tag.hasUUID("Pardo")) {
+            d.pardo = tag.getUUID("Pardo");
+        }
+        d.podY = tag.contains("PodY") ? tag.getInt("PodY") : Integer.MIN_VALUE;
         for (int i = 0; i < 3; i++) {
             if (tag.hasUUID("Otter" + i)) {
                 d.otters[i] = tag.getUUID("Otter" + i);
@@ -144,6 +153,12 @@ public final class BurrowData extends SavedData {
         }
         if (simaY != Integer.MIN_VALUE) {
             tag.putInt("SimaY", simaY);
+        }
+        if (pardo != null) {
+            tag.putUUID("Pardo", pardo);
+        }
+        if (podY != Integer.MIN_VALUE) {
+            tag.putInt("PodY", podY);
         }
         for (int i = 0; i < 3; i++) {
             if (otters[i] != null) {
