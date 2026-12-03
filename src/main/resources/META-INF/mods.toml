@@ -1,0 +1,24 @@
+modLoader="javafml"
+loaderVersion="[52,)"
+license="MIT"
+
+[[mods]]
+modId="madriguera"
+version="${version}"
+displayName="La Madriguera"
+authors="stormutowa-star"
+description='''Algo raro pasa en el cielo. Una familia de nutrias que hablan te invita a bajar a su madriguera: estufa clasica, sillones y sopa caliente. Arriba llega la Marea... y despues, los pasos.'''
+
+[[dependencies.madriguera]]
+    modId="forge"
+    mandatory=true
+    versionRange="[52,)"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.madriguera]]
+    modId="minecraft"
+    mandatory=true
+    versionRange="[1.21.1,1.22)"
+    ordering="NONE"
+    side="BOTH"

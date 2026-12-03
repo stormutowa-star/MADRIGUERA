@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "madriguera:block/taburete"
+    },
+    "facing=east": {
+      "model": "madriguera:block/taburete",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "madriguera:block/taburete",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "madriguera:block/taburete",
+      "y": 270
+    }
+  }
+}

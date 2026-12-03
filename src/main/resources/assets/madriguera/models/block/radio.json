@@ -1,0 +1,210 @@
+{
+  "parent": "block/block",
+  "textures": {
+    "particle": "minecraft:block/dark_oak_planks",
+    "caja": "minecraft:block/dark_oak_planks",
+    "frente": "madriguera:block/radio_frente",
+    "laton": "madriguera:block/cobre",
+    "hierro": "madriguera:block/estufa_hierro"
+  },
+  "elements": [
+    {
+      "from": [
+        2,
+        0,
+        5
+      ],
+      "to": [
+        14,
+        8,
+        11
+      ],
+      "faces": {
+        "north": {
+          "texture": "#frente",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#caja"
+        },
+        "east": {
+          "texture": "#caja"
+        },
+        "west": {
+          "texture": "#caja"
+        },
+        "up": {
+          "texture": "#caja"
+        },
+        "down": {
+          "texture": "#caja"
+        }
+      }
+    },
+    {
+      "from": [
+        3,
+        8,
+        5.5
+      ],
+      "to": [
+        13,
+        9,
+        10.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#caja"
+        },
+        "south": {
+          "texture": "#caja"
+        },
+        "east": {
+          "texture": "#caja"
+        },
+        "west": {
+          "texture": "#caja"
+        },
+        "up": {
+          "texture": "#caja"
+        },
+        "down": {
+          "texture": "#caja"
+        }
+      }
+    },
+    {
+      "from": [
+        4,
+        0.6,
+        4.4
+      ],
+      "to": [
+        5.4,
+        2,
+        5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#laton"
+        },
+        "south": {
+          "texture": "#laton"
+        },
+        "east": {
+          "texture": "#laton"
+        },
+        "west": {
+          "texture": "#laton"
+        },
+        "up": {
+          "texture": "#laton"
+        },
+        "down": {
+          "texture": "#laton"
+        }
+      }
+    },
+    {
+      "from": [
+        10.6,
+        0.6,
+        4.4
+      ],
+      "to": [
+        12,
+        2,
+        5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#laton"
+        },
+        "south": {
+          "texture": "#laton"
+        },
+        "east": {
+          "texture": "#laton"
+        },
+        "west": {
+          "texture": "#laton"
+        },
+        "up": {
+          "texture": "#laton"
+        },
+        "down": {
+          "texture": "#laton"
+        }
+      }
+    },
+    {
+      "from": [
+        11.6,
+        9,
+        7.6
+      ],
+      "to": [
+        12.1,
+        15.5,
+        8.1
+      ],
+      "faces": {
+        "north": {
+          "texture": "#hierro"
+        },
+        "south": {
+          "texture": "#hierro"
+        },
+        "east": {
+          "texture": "#hierro"
+        },
+        "west": {
+          "texture": "#hierro"
+        },
+        "up": {
+          "texture": "#hierro"
+        },
+        "down": {
+          "texture": "#hierro"
+        }
+      }
+    },
+    {
+      "from": [
+        11.4,
+        15.5,
+        7.4
+      ],
+      "to": [
+        12.3,
+        16,
+        8.3
+      ],
+      "faces": {
+        "north": {
+          "texture": "#laton"
+        },
+        "south": {
+          "texture": "#laton"
+        },
+        "east": {
+          "texture": "#laton"
+        },
+        "west": {
+          "texture": "#laton"
+        },
+        "up": {
+          "texture": "#laton"
+        },
+        "down": {
+          "texture": "#laton"
+        }
+      }
+    }
+  ]
+}

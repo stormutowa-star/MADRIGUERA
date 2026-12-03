@@ -1,0 +1,192 @@
+{
+  "tormenta_viento": {
+    "sounds": [
+      {
+        "name": "madriguera:tormenta_viento",
+        "attenuation_distance": 18
+      }
+    ],
+    "subtitle": "subtitles.madriguera.tormenta_viento"
+  },
+  "tormenta_lluvia": {
+    "sounds": [
+      {
+        "name": "madriguera:tormenta_lluvia",
+        "attenuation_distance": 14
+      }
+    ],
+    "subtitle": "subtitles.madriguera.tormenta_lluvia"
+  },
+  "tormenta_trueno": {
+    "sounds": [
+      {
+        "name": "madriguera:tormenta_trueno",
+        "attenuation_distance": 36
+      }
+    ],
+    "subtitle": "subtitles.madriguera.tormenta_trueno"
+  },
+  "crujido": {
+    "sounds": [
+      {
+        "name": "madriguera:crujido"
+      }
+    ],
+    "subtitle": "subtitles.madriguera.crujido"
+  },
+  "tierra_cae": {
+    "sounds": [
+      {
+        "name": "madriguera:tierra_cae"
+      }
+    ],
+    "subtitle": "subtitles.madriguera.tierra_cae"
+  },
+  "paso": {
+    "sounds": [
+      {
+        "name": "madriguera:paso1",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "madriguera:paso2",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "madriguera:paso3",
+        "attenuation_distance": 24
+      }
+    ],
+    "subtitle": "subtitles.madriguera.paso"
+  },
+  "golpe_puerta": {
+    "sounds": [
+      {
+        "name": "madriguera:golpe_puerta1",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "madriguera:golpe_puerta2",
+        "attenuation_distance": 24
+      }
+    ],
+    "subtitle": "subtitles.madriguera.golpe_puerta"
+  },
+  "aranazo": {
+    "sounds": [
+      {
+        "name": "madriguera:aranazo",
+        "attenuation_distance": 24
+      }
+    ],
+    "subtitle": "subtitles.madriguera.aranazo"
+  },
+  "imitacion": {
+    "sounds": [
+      {
+        "name": "madriguera:imitacion",
+        "attenuation_distance": 24
+      }
+    ],
+    "subtitle": "subtitles.madriguera.imitacion"
+  },
+  "presagio": {
+    "sounds": [
+      {
+        "name": "madriguera:presagio",
+        "attenuation_distance": 24
+      }
+    ],
+    "subtitle": "subtitles.madriguera.presagio"
+  },
+  "radio": {
+    "sounds": [
+      {
+        "name": "madriguera:radio",
+        "attenuation_distance": 12
+      }
+    ],
+    "subtitle": "subtitles.madriguera.radio"
+  },
+  "dmz.aura_start": {
+    "sounds": [
+      {
+        "name": "madriguera:dmz/aura_start",
+        "attenuation_distance": 48
+      }
+    ],
+    "subtitle": "subtitles.madriguera.dmz.aura_start"
+  },
+  "dmz.ki_charge_loop": {
+    "sounds": [
+      {
+        "name": "madriguera:dmz/ki_charge_loop",
+        "attenuation_distance": 48
+      }
+    ],
+    "subtitle": "subtitles.madriguera.dmz.ki_charge_loop"
+  },
+  "dmz.transform_on": {
+    "sounds": [
+      {
+        "name": "madriguera:dmz/transform_on",
+        "attenuation_distance": 64
+      }
+    ],
+    "subtitle": "subtitles.madriguera.dmz.transform_on"
+  },
+  "dmz.ki_kame_charge": {
+    "sounds": [
+      {
+        "name": "madriguera:dmz/ki_kame_charge",
+        "attenuation_distance": 64
+      }
+    ],
+    "subtitle": "subtitles.madriguera.dmz.ki_kame_charge"
+  },
+  "dmz.ki_kame_fire": {
+    "sounds": [
+      {
+        "name": "madriguera:dmz/ki_kame_fire",
+        "attenuation_distance": 96
+      }
+    ],
+    "subtitle": "subtitles.madriguera.dmz.ki_kame_fire"
+  },
+  "dmz.ki_explosion_impact": {
+    "sounds": [
+      {
+        "name": "madriguera:dmz/ki_explosion_impact",
+        "attenuation_distance": 96
+      }
+    ],
+    "subtitle": "subtitles.madriguera.dmz.ki_explosion_impact"
+  },
+  "dmz.ki_sparks": {
+    "sounds": [
+      {
+        "name": "madriguera:dmz/ki_sparks",
+        "attenuation_distance": 48
+      }
+    ],
+    "subtitle": "subtitles.madriguera.dmz.ki_sparks"
+  },
+  "dmz.kiblast_shoot": {
+    "sounds": [
+      {
+        "name": "madriguera:dmz/kiblast_shoot",
+        "attenuation_distance": 96
+      }
+    ],
+    "subtitle": "subtitles.madriguera.dmz.kiblast_shoot"
+  },
+  "dmz.knockback": {
+    "sounds": [
+      {
+        "name": "madriguera:dmz/knockback_character",
+        "attenuation_distance": 48
+      }
+    ],
+    "subtitle": "subtitles.madriguera.dmz.knockback"
+  }
+}

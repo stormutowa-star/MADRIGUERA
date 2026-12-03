@@ -1,0 +1,34 @@
+{
+  "variants": {
+    "facing=north,lit=false": {
+      "model": "madriguera:block/estufa"
+    },
+    "facing=north,lit=true": {
+      "model": "madriguera:block/estufa_lit"
+    },
+    "facing=east,lit=false": {
+      "model": "madriguera:block/estufa",
+      "y": 90
+    },
+    "facing=east,lit=true": {
+      "model": "madriguera:block/estufa_lit",
+      "y": 90
+    },
+    "facing=south,lit=false": {
+      "model": "madriguera:block/estufa",
+      "y": 180
+    },
+    "facing=south,lit=true": {
+      "model": "madriguera:block/estufa_lit",
+      "y": 180
+    },
+    "facing=west,lit=false": {
+      "model": "madriguera:block/estufa",
+      "y": 270
+    },
+    "facing=west,lit=true": {
+      "model": "madriguera:block/estufa_lit",
+      "y": 270
+    }
+  }
+}

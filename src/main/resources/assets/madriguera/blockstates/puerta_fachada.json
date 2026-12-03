@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "techo=false": {
+      "model": "madriguera:block/puerta_fachada"
+    },
+    "techo=true": {
+      "model": "madriguera:block/puerta_fachada"
+    }
+  }
+}

@@ -1,0 +1,40 @@
+package com.madriguera.story;
+
+/** Fases de la historia (compartidas por servidor y cliente). La tormenta (STORM + GIRL + STORM2) dura unos dos dias de juego. */
+public final class Phase {
+    public static final int IDLE = 0;
+    public static final int OMEN = 1;     // el cielo cambia, las nutrias llaman
+    public static final int INVITE = 2;   // te invitan y te guian por el tunel
+    public static final int INSIDE = 3;   // dentro, puerta cerrada, calma
+    public static final int STORM = 4;    // la Marea, dia 1
+    public static final int GIRL = 5;     // una muchacha pide ayuda desde arriba: tu decides
+    public static final int STORM2 = 6;   // la Marea, dia 2 (lo que pasa depende de la decision)
+    public static final int AFTER = 7;    // silencio... y pasos, y una voz que imita
+    public static final int DAWN = 8;     // amanece gris; la Marea lo ha arrasado todo
+    public static final int RUINS = 9;    // fuera: el mundo destruido, la radio, final abierto
+    public static final int DONE = 10;    // epilogo: la madriguera sigue, el mundo no (si la ayudaste, puente al capitulo 2)
+    // ---- capitulo 2 (solo si le abriste a Nerea): la torre del norte
+    public static final int TRAIL = 11;   // sigues las huellas de Nerea por el mundo arrasado
+    public static final int ESCORT = 12;  // la encuentras herida; te sigue hasta la torre
+    public static final int TOWER = 13;   // la torre: la voz tras la puerta, Iker, la radio que dice nombres
+    public static final int END2 = 14;    // final abierto del capitulo 2; Nerea quiere ir a buscar a Anselmo
+    // ---- capitulo 3: el faro
+    public static final int ROAD = 15;    // camino de la costa con Nerea (el farol que nadie encendio)
+    public static final int HEART = 16;   // el barco varado: Nerea se confiesa y tu decides (ventana en mitad de la pantalla)
+    public static final int COAST = 17;   // el resto del camino hasta el faro
+    public static final int FARO = 18;    // el mar ha desaparecido; Anselmo baja de la linterna; «os vi llegar a los tres»
+    public static final int END3 = 19;    // final abierto del capitulo 3 (y el puente al 4: Anselmo os mete en la casa)
+    // ---- capitulo 4: lo que el mar escondia
+    public static final int MESA = 20;    // la cena en la casa del farero; tiembla todo
+    public static final int ALZA = 21;    // la cinematica: el Ahogado sale de la sima; el abuelo Bigotes, en lo alto del faro
+    public static final int END4 = 22;    // final abierto del capitulo 4
+    public static final int LAST = END4;
+
+    /** Fases en las que arriba ruge la tormenta. */
+    public static boolean storming(int p) {
+        return p == STORM || p == GIRL || p == STORM2;
+    }
+
+    private Phase() {
+    }
+}

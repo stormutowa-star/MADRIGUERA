@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "madriguera:block/radio"
+    },
+    "facing=east": {
+      "model": "madriguera:block/radio",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "madriguera:block/radio",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "madriguera:block/radio",
+      "y": 270
+    }
+  }
+}

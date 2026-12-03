@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "lit=true": {
+      "model": "madriguera:block/faro_lampara"
+    },
+    "lit=false": {
+      "model": "madriguera:block/faro_lampara_off"
+    }
+  }
+}
