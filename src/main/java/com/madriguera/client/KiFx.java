@@ -55,6 +55,12 @@ public final class KiFx {
     private static final RandomSource R = RandomSource.create();
     private static final ResourceLocation NACAR_TEX = Reg.id("textures/entity/nacar.png"), NACAR_GLOW = Reg.id("textures/entity/nacar_brillo.png");
     private static float flash, flashO;
+    /** La onda te ha tirado al suelo (tumbado) hasta que te transformas. */
+    static boolean downed;
+    /** La esfera que rompe el mundo, al soltarla: desde donde cae, su radio y ticks desde que la solto (-1 = no). */
+    private static Vec3 dropFrom;
+    private static float dropR;
+    private static int dropT = -1;
     private static int age;
     /** Nacar: donde, desde que tick de su escena, si se esta yendo (ticks) y hasta cuando mueve la boca. */
     private static BlockPos dragonAt;
@@ -86,6 +92,36 @@ public final class KiFx {
         if (ph != Phase.DRAGON) {
             dragonAt = null;
         }
+        if (ph != Phase.REVEAL && ph != Phase.RAGE) {
+            downed = false;
+        }
+        if (ph != Phase.REVEAL) {
+            dropT = -1;
+        }
+    }
+
+    /** Suelta la esfera: cae desde donde la tenia hasta el suelo (unos 24 bloques) en 16 ticks. */
+    static void drop() {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null) {
+            return;
+        }
+        for (Entity en : mc.level.entitiesForRendering()) {
+            if (en instanceof BigotesEntity b) {
+                dropR = bombRadius(b, 0.0F);
+                dropFrom = bombCenter(b, en.position(), dropR);
+                dropT = 0;
+            }
+        }
+    }
+
+    /** La esfera que crece entre sus manos mientras las tiene al cielo (unos 10 s hasta su tamano: mas grande que la torre). */
+    private static float bombRadius(BigotesEntity b, float pt) {
+        return 0.6F + 6.4F * Mth.clamp((b.tickCount - b.actSince + pt) / 200.0F, 0.0F, 1.0F);
+    }
+
+    private static Vec3 bombCenter(BigotesEntity b, Vec3 feet, float r) {
+        return feet.add(0.0, 3.6 + r, 0.0);
     }
 
     static void flash(float k) {
@@ -115,6 +151,13 @@ public final class KiFx {
             return;
         }
         age++;
+        if (mc.player != null) {
+            // tumbado en la ceniza (como al ir a gatas): no te levantas hasta la ira
+            mc.player.setForcedPose(downed ? net.minecraft.world.entity.Pose.SWIMMING : null);
+        }
+        if (dropT >= 0 && ++dropT > 60) {
+            dropT = -1;
+        }
         flashO = flash;
         flash *= 0.88F;
         for (int i = BEAM_INFO.size() - 1; i >= 0; i--) {
@@ -201,6 +244,25 @@ public final class KiFx {
             Cinematic.sphere(vc, m, b, hr, mid[0], mid[1], mid[2], 0.45F);
         }
         int ph = FxDirector.phase;
+        // la esfera que rompe el mundo: crece entre sus manos al cielo; al soltarla cae y, al tocar el suelo, estalla
+        if (ph == Phase.REVEAL && dropT < 0) {
+            for (Entity en : level.entitiesForRendering()) {
+                if (en instanceof BigotesEntity b && b.act() == BigotesEntity.RAISE) {
+                    float r = bombRadius(b, pt);
+                    bomb(vc, m, bombCenter(b, b.getPosition(pt), r).subtract(cam), r, tt, 1.0F);
+                }
+            }
+        } else if (dropT >= 0 && dropFrom != null) {
+            float k = (dropT + pt) / 16.0F;
+            if (k < 1.0F) {
+                bomb(vc, m, dropFrom.add(0.0, -24.0 * k * k, 0.0).subtract(cam), dropR, tt, 1.0F);
+            } else {
+                float boom = (dropT + pt - 16.0F) / 30.0F; // la onda: se hincha y se apaga
+                if (boom < 1.0F) {
+                    bomb(vc, m, dropFrom.add(0.0, -24.0, 0.0).subtract(cam), dropR + boom * 40.0F, tt, 1.0F - boom);
+                }
+            }
+        }
         // Pipo duerme en una cupula de luz dorada hasta que el abuelo se va
         if (ph >= Phase.NORTH6 && ph <= Phase.FALL) {
             for (Entity en : level.entitiesForRendering()) {
@@ -239,6 +301,15 @@ public final class KiFx {
                 DmzAura.draw(e.getCamera(), p.getPosition(pt), 1.45F, 1.8F, DmzAura.SSJ, 0.9F, tt * 0.6F, tt);
             }
         }
+    }
+
+    /** La esfera de ki dorada: nucleo blanco, capas doradas que tiemblan. */
+    private static void bomb(VertexConsumer vc, Matrix4f m, Vec3 c, float r, float tt, float a) {
+        float w = 1.0F + 0.04F * Mth.sin(tt * 1.3F);
+        Cinematic.sphere(vc, m, c, r * 0.55F * w, 1.0F, 1.0F, 0.95F, 0.9F * a);
+        Cinematic.sphere(vc, m, c, r * 0.8F * w, 1.0F, 0.88F, 0.35F, 0.55F * a);
+        Cinematic.sphere(vc, m, c, r * w, 1.0F, 0.7F, 0.1F, 0.3F * a);
+        Cinematic.sphere(vc, m, c, r * 1.35F, 1.0F, 0.55F, 0.05F, 0.12F * a);
     }
 
     // ================================================================== Nacar

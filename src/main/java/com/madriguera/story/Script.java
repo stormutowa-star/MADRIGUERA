@@ -46,7 +46,7 @@ public final class Script {
     public static final int FX_BASE = 100;
     public static final int FX_THUNDER = 101, FX_STEPS = 102, FX_STEPS_AWAY = 103, FX_KNOCK = 104, FX_SCRATCH = 105, FX_MIMIC = 106,
         FX_OMEN = 107, FX_KNOCK_OUT = 108, FX_SCRATCH_OUT = 110, FX_RUMBLE = 111, FX_LOVE = 112, FX_QUAKE = 113, FX_RATTLE = 114,
-        FX_BREAK = 115, FX_FLASH = 116, FX_WISH = 117, FX_RAGE = 118, FX_DRAGON_OUT = 119;
+        FX_BREAK = 115, FX_FLASH = 116, FX_WISH = 117, FX_RAGE = 118, FX_DRAGON_OUT = 119, FX_DROP = 120;
 
     public static final int[] PH, AT, COND, WHO, ACT;
     public static final String[] TXT;
@@ -805,8 +805,8 @@ public final class Script {
         b(Rv, 5200, N, "Nerea cae en tus brazos. Ya no pesa nada.", NONE);
         b(Rv, 5440, Bs, "Lo siento, forastero. A ti también te tenía cariño.", NONE);
         b(Rv, 5640, N, "Se eleva despacio hasta lo más alto. Levanta las dos manos, y entre ellas nace una esfera de luz más grande que la torre.", NONE);
-        b(Rv, 5900, -1, null, WORLD_BREAK);
-        b(Rv, 5920, N, "Y la suelta.", NONE);
+        b(Rv, 5900, N, "Y la suelta.", FX_DROP); // la esfera cae (cliente: KiFx) y al tocar el suelo se rompe todo
+        b(Rv, 5916, -1, null, WORLD_BREAK);
         b(Rv, 6100, N, "El mundo se rompe. El suelo se abre en grietas de luz, el cielo arde, la torre se deshace en polvo. Y la onda te pasa por encima.", NONE);
         b(Rv, 6400, N, "Silencio. Estás tirado en la ceniza. No sientes las piernas. A tu lado, la mano de Nerea, quieta.", NONE);
         b(Rv, 6600, -1, null, NEXT);
@@ -942,7 +942,7 @@ public final class Script {
             || lastAt(Phase.EPILOGUE, EPILOGUE_SET) != 0 || lastAt(Phase.EPILOGUE, TITLE_FIN) < 0) {
             throw new IllegalStateException("Capitulo final: orden de TRUE_FORM, RAGE_ON/OFF, BOSS_GONE, SPHERES_OUT, SUMMON, WISH_ASK/GRANT o EPILOGUE_SET");
         }
-        if (FX_DRAGON_OUT >= FX_BASE + 128 || PIPO_SLEEP >= FX_BASE) {
+        if (FX_DROP >= FX_BASE + 128 || PIPO_SLEEP >= FX_BASE) {
             throw new IllegalStateException("Las acciones tienen que quedar por debajo de FX_BASE y los efectos caber en un byte");
         }
         if (lastAt(Phase.HEART, LOVE_ASK) < 0 || lastAt(Phase.HEART, LOVE_ASK) > lastAt(Phase.HEART, KISS)) {

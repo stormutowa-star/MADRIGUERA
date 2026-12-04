@@ -6,6 +6,7 @@ import static com.madriguera.story.North.set;
 
 import com.madriguera.Reg;
 import com.madriguera.entity.BigotesEntity;
+import com.madriguera.entity.MuchachaEntity;
 import com.madriguera.entity.NutriaEntity;
 import java.util.List;
 import net.minecraft.ChatFormatting;
@@ -57,6 +58,10 @@ final class Finale {
     /** Donde se aparece Nacar (sobre ti al juntar las esferas). Se reenvia al volver a entrar. */
     static BlockPos dragonAt;
     private static int bossMissing;
+    /** El abuelo apunta antes de disparar: a quien va a matar (rol e indice de deadAt), cuando dispara y a donde mira hasta cuando. */
+    private static int strikeRole = -1, strikeIdx;
+    private static long strikeAt, aimUntil;
+    private static Vec3 aim;
 
     private Finale() {
     }
@@ -253,7 +258,9 @@ final class Finale {
                     Duel.glide(b, spot, 0.6);
                     ServerPlayer p = Story.nearestPlayer(sl, b);
                     boolean back = d.phase <= Phase.REVEAL && t < 700;
-                    if (back || p == null) {
+                    if (aim != null && sl.getGameTime() < aimUntil) {
+                        Duel.face(b, aim); // apunta a quien va a matar (y se queda mirando un momento)
+                    } else if (back || p == null) {
                         Duel.face(b, b.position().add(0.0, b.getEyeHeight(), -10.0)); // de espaldas: mirando al norte
                     } else {
                         Duel.face(b, p.getEyePosition());
@@ -268,6 +275,11 @@ final class Finale {
                     }
                 }
             }
+        }
+        if (strikeRole >= 0 && sl.getGameTime() >= strikeAt) {
+            int role = strikeRole;
+            strikeRole = -1;
+            strike(sl, d, role, strikeIdx);
         }
         // Pipo duerme en una cupula de luz hasta que el abuelo se va
         boolean asleep = d.phase < Phase.FALL || d.phase == Phase.FALL && t < Script.lastAt(Phase.FALL, Script.PIPO_WAKE);
@@ -330,6 +342,7 @@ final class Finale {
                         continue;
                     }
                     applyRage(p);
+                    p.setForcedPose(null); // te levantas
                     p.setHealth(p.getMaxHealth());
                     p.removeEffect(MobEffects.MOVEMENT_SLOWDOWN);
                     p.removeEffect(MobEffects.BLINDNESS);
@@ -433,8 +446,11 @@ final class Finale {
     private static void slay(ServerLevel sl, BurrowData d, int role, int idx) {
         BigotesEntity boss = boss(sl, d);
         Mob m = actor(sl, role);
-        if (m == null && d.deadAt[idx] != null) {
+        if (m == null && d.deadAt[idx] != null || m instanceof MuchachaEntity g && g.isFallen()) {
             return; // ya cayo: nadie muere dos veces
+        }
+        if (strikeRole >= 0) {
+            strike(sl, d, strikeRole, strikeIdx); // el anterior aun no habia salido: que salga ya
         }
         ServerPlayer p = m != null ? Story.nearestPlayer(sl, m) : Story.firstPlayer(sl);
         if (m != null && boss != null && p != null && (role == Burrow.GIRL || role == Burrow.ANSELMO)) {
@@ -447,8 +463,25 @@ final class Finale {
         }
         Vec3 at = m != null ? m.position() : p != null ? p.position() : Vec3.atBottomCenterOf(arena(d));
         d.deadAt[idx] = BlockPos.containing(at);
+        // primero se gira hacia el y levanta el dedo; el rayo sale medio segundo despues (sceneSystem -> strike)
+        aim = at.add(0.0, 1.0, 0.0);
+        aimUntil = sl.getGameTime() + 50;
+        strikeRole = role;
+        strikeIdx = idx;
+        strikeAt = sl.getGameTime() + 10;
         if (boss != null) {
             boss.setAct(BigotesEntity.BLAST);
+            Duel.face(boss, aim);
+            sl.playSound(null, boss.blockPosition(), Reg.KI_SPARKS, SoundSource.HOSTILE, 1.5F, 1.2F);
+        }
+    }
+
+    /** El rayo: le da y cae. Nerea se queda tendida (te caeras a su lado); los demas, la muerte de vanilla. */
+    private static void strike(ServerLevel sl, BurrowData d, int role, int idx) {
+        BigotesEntity boss = boss(sl, d);
+        Mob m = actor(sl, role);
+        Vec3 at = m != null ? m.position() : Vec3.atBottomCenterOf(d.deadAt[idx] != null ? d.deadAt[idx] : arena(d));
+        if (boss != null) {
             boss.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
             Duel.face(boss, at.add(0.0, 1.0, 0.0));
             Net.beam(sl, Duel.hands(boss), at.add(0.0, 1.0, 0.0), 0.32F, false, 10);
@@ -457,8 +490,20 @@ final class Finale {
         sl.sendParticles(ParticleTypes.FLASH, at.x, at.y + 1.0, at.z, 1, 0.0, 0.0, 0.0, 0.0);
         sl.sendParticles(GOLD, at.x, at.y + 1.0, at.z, 40, 0.4, 0.7, 0.4, 0.1);
         sl.playSound(null, BlockPos.containing(at), Reg.KI_IMPACT, SoundSource.HOSTILE, 2.0F, 1.0F);
-        // deja de existir para la historia antes de caer: nada lo repone
         int e = Story.W.actor(role);
+        if (role == Burrow.GIRL && m instanceof MuchachaEntity g) {
+            // Nerea no desaparece: se queda tendida, con los ojos cerrados, hasta el deseo. Sin sitio ni a quien seguir.
+            g.stopRiding();
+            g.setFallen(true);
+            g.getNavigation().stop();
+            d.girlHome = null;
+            if (e >= 0) {
+                Story.W.remove(e, StoryEcs.HOME | StoryEcs.FOLLOW | StoryEcs.ROUTE | StoryEcs.CHORE);
+            }
+            d.setDirty();
+            return;
+        }
+        // deja de existir para la historia antes de caer: nada lo repone
         if (e >= 0) {
             Story.W.kill(e);
         }
@@ -570,10 +615,14 @@ final class Finale {
                 continue;
             }
             p.setHealth(Math.min(p.getHealth(), 2.0F));
-            Vec3 push = p.position().subtract(ac).multiply(1, 0, 1);
-            push = push.lengthSqr() < 1.0E-4 ? new Vec3(0, 0, 1) : push.normalize();
-            p.push(push.x * 1.2, 0.5, push.z * 1.2);
-            p.hurtMarked = true;
+            BlockPos her = d.deadAt[DEAD_NEREA];
+            if (her != null) {
+                // la onda te tira al suelo, al lado de ella, mirandola
+                BlockPos side = Story.surface(sl, her.offset(1, 0, 0));
+                p.stopRiding();
+                p.teleportTo(sl, side.getX() + 0.5, side.getY(), side.getZ() + 0.5, 90.0F, 30.0F);
+            }
+            p.setForcedPose(net.minecraft.world.entity.Pose.SWIMMING); // tumbado (el cliente hace lo mismo: KiFx)
             p.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 60, 0, false, false));
             p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 20 * 40, 6, false, false));
         }
@@ -610,6 +659,7 @@ final class Finale {
 
     /** Se te pasa: fuera los efectos de la ira, el vuelo (con un rato de caida lenta) y el ki. */
     static void stripRage(ServerPlayer p) {
+        p.setForcedPose(null);
         for (Holder<MobEffect> e : RAGE_EFFECTS) {
             MobEffectInstance cur = p.getEffect(e);
             if (cur != null && cur.isInfiniteDuration()) {
@@ -811,7 +861,14 @@ final class Finale {
             } else if (roles[i] == Burrow.IKER) {
                 d.ikerHome = at;
             }
-            if (actor(sl, roles[i]) == null) {
+            Mob m = actor(sl, roles[i]);
+            if (m instanceof MuchachaEntity g) {
+                g.setFallen(false); // se levanta donde cayo
+                int e = Story.W.actor(Burrow.GIRL);
+                if (e >= 0) {
+                    Story.chapter2Home(d, e);
+                }
+            } else if (m == null) {
                 Story.spawnActorAt(sl, d, roles[i], Vec3.atBottomCenterOf(at));
             }
             sl.sendParticles(ParticleTypes.END_ROD, at.getX() + 0.5, at.getY() + 1.0, at.getZ() + 0.5, 30, 0.3, 0.8, 0.3, 0.05);

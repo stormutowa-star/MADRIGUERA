@@ -164,10 +164,13 @@ public final class FxDirector {
                 }
                 W.shake(3.2F, 160);
                 KiFx.flash(1.0F);
+                KiFx.downed = true; // la onda te tira al suelo
             }
+            case 20 -> KiFx.drop(); // suelta la esfera
             case 16 -> KiFx.flash(0.85F); // destello blanco
             case 17 -> Minecraft.getInstance().setScreen(new WishScreen()); // Nacar: pide un deseo
             case 18 -> { // te transformas
+                KiFx.downed = false;
                 W.shake(1.8F, 50);
                 KiFx.flash(1.0F);
             }

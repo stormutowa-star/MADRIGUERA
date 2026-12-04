@@ -29,6 +29,8 @@ import net.minecraft.util.Mth;
 public class MuchachaEntity extends PathfinderMob {
     private static final EntityDataAccessor<Integer> TALK_UNTIL = SynchedEntityData.defineId(MuchachaEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> KISS_UNTIL = SynchedEntityData.defineId(MuchachaEntity.class, EntityDataSerializers.INT);
+    /** Capitulo final: ha caido (tendida en el suelo, ojos cerrados) hasta que el deseo la devuelve. */
+    private static final EntityDataAccessor<Boolean> FALLEN = SynchedEntityData.defineId(MuchachaEntity.class, EntityDataSerializers.BOOLEAN);
     /** Animacion de cliente: 1 = sentada en el suelo (quieta), 0 = de pie/andando. */
     public float sit, sitO;
     /** Animacion de cliente: 1 = agachada (pasando bajo la puerta redonda). */
@@ -102,6 +104,28 @@ public class MuchachaEntity extends PathfinderMob {
         super.defineSynchedData(b);
         b.define(TALK_UNTIL, 0);
         b.define(KISS_UNTIL, 0);
+        b.define(FALLEN, false);
+    }
+
+    public boolean isFallen() {
+        return this.entityData.get(FALLEN);
+    }
+
+    public void setFallen(boolean f) {
+        this.entityData.set(FALLEN, f);
+        this.busy = f;
+    }
+
+    @Override
+    public void addAdditionalSaveData(net.minecraft.nbt.CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        tag.putBoolean("Caida", isFallen());
+    }
+
+    @Override
+    public void readAdditionalSaveData(net.minecraft.nbt.CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        setFallen(tag.getBoolean("Caida"));
     }
 
     /** El beso (capitulo 3): ojos cerrados, brazos al cuello, cabeza ladeada. */
@@ -124,6 +148,10 @@ public class MuchachaEntity extends PathfinderMob {
     @Override
     public void aiStep() {
         this.updateSwingTime(); // vanilla solo lo hace en Monster: sin esto no se ve el gesto del brazo (swing)
+        if (isFallen()) {
+            this.setDeltaMovement(0.0, this.getDeltaMovement().y, 0.0);
+            this.setZza(0.0F);
+        }
         super.aiStep();
     }
 

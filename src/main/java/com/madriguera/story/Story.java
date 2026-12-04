@@ -2967,6 +2967,11 @@ public final class Story {
     /** Clic derecho sobre Nerea. */
     public static void chatterGirl(ServerLevel sl, MuchachaEntity g, ServerPlayer p) {
         BurrowData d = BurrowData.get(p.server.overworld());
+        if (g.isFallen()) {
+            p.sendSystemMessage(Component.literal("Nerea no se mueve. Tiene los ojos cerrados y la mano todavía tibia.")
+                .withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC));
+            return;
+        }
         int k = d.phase <= Phase.GIRL ? 0 : d.phase == Phase.AFTER ? 2 : d.phase >= Phase.ROAD ? (d.love == Script.LOVED ? 7 : 6)
             : d.phase >= Phase.TOWER ? 5 : d.phase >= Phase.TRAIL ? 4
             : d.phase >= Phase.DAWN ? 3 : 1;
