@@ -10,6 +10,7 @@ import net.minecraft.client.resources.PlayerSkin;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.AddGuiOverlayLayersEvent;
 import net.minecraftforge.client.event.EntityRenderersEvent;
+import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
 import net.minecraftforge.client.gui.overlay.ForgeLayeredDraw;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
@@ -42,6 +43,11 @@ public final class ClientSetup {
                     new RageLayer((LivingEntityRenderer<AbstractClientPlayer, PlayerModel<AbstractClientPlayer>>) r, e.getEntityModels()));
             }
         }
+    }
+
+    @SubscribeEvent
+    public static void keys(RegisterKeyMappingsEvent e) {
+        e.register(KiKeys.KI);
     }
 
     @SubscribeEvent

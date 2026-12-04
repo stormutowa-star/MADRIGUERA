@@ -1711,7 +1711,7 @@ def nacar():
 def rage_textures():
     """Tu super saiyajin furia (RageLayer): el pelo dorado (franjas del pelaje erizado) y los ojos en blanco que brillan."""
     P = Painter(21)
-    fur_bands(P, (236, 190, 64), (255, 224, 116), (255, 247, 205))
+    fur_bands(P, (204, 150, 34), (250, 212, 96), (255, 244, 190))  # el mismo oro que SsjSkin pone en tu pelo
     P.img.save(path('textures', 'entity', 'pelo_ssj.png'))
     E = Image.new('RGBA', (64 * S, 64 * S), (0, 0, 0, 0))
     px = E.load()
@@ -1823,6 +1823,8 @@ def lang_and_sounds():
         'entity.madriguera.bigotes': 'Bigotes',
         'entity.madriguera.rafaga_ki': 'Ráfaga de ki',
         'item.madriguera.ki': 'Ki',
+        'key.madriguera.ki': 'Ki: ráfaga (pulsar) / onda (mantener y soltar)',
+        'key.categories.madriguera': 'La Madriguera',
         'item.madriguera.esfera_1': 'Esfera de Nácar (una estrella)',
         'item.madriguera.esfera_2': 'Esfera de Nácar (dos estrellas)',
         'item.madriguera.esfera_3': 'Esfera de Nácar (tres estrellas)',

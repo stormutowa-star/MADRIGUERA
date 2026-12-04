@@ -89,6 +89,9 @@ public final class FxDirector {
             KiFx.onPhase(ph);
         }
         phase = ph;
+        if (rg && !rage) {
+            KiFx.rageStarted(); // te transformas: el pelo crece desde ahora
+        }
         rage = rg;
         burrow = built ? new Burrow(BlockPos.of(origin), Direction.from2DDataValue(dir), steps) : null;
     }

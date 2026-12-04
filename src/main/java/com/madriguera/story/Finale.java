@@ -643,17 +643,9 @@ final class Finale {
             p.getAbilities().setFlyingSpeed(0.075F);
             p.onUpdateAbilities();
         }
-        if (!p.getInventory().contains(st -> st.is(Reg.KI))) {
-            ItemStack ki = new ItemStack(Reg.KI);
-            ki.set(DataComponents.CUSTOM_NAME, Component.literal("Ki").withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD));
-            Style s = Style.EMPTY.withColor(ChatFormatting.GRAY).withItalic(true);
-            ki.set(DataComponents.LORE, new ItemLore(List.of(Component.literal("Clic derecho: ráfaga.").withStyle(s),
-                Component.literal("Mantener y soltar: onda.").withStyle(s), Component.literal("En el choque: aporrea el clic.").withStyle(s))));
-            if (p.getMainHandItem().isEmpty()) {
-                p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ki);
-            } else if (!p.addItem(ki)) {
-                p.drop(ki, false);
-            }
+        // el ki va por teclado (KiKeys): fuera el objeto «Ki» de versiones anteriores
+        if (p.getInventory().contains(st -> st.is(Reg.KI))) {
+            p.getInventory().clearOrCountMatchingItems(st -> st.is(Reg.KI), -1, p.inventoryMenu.getCraftSlots());
         }
     }
 

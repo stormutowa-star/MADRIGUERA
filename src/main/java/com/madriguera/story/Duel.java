@@ -386,8 +386,8 @@ public final class Duel {
             glide(b, finalSpot, 0.7);
             if (at % 10 == 0) {
                 for (ServerPlayer q : sl.players()) {
-                    q.displayClientMessage(Component.literal("¡Va a lanzar su onda final! Carga la tuya: mantén clic derecho con el ki y suéltalo.")
-                        .withStyle(ChatFormatting.YELLOW, ChatFormatting.BOLD), true);
+                    q.displayClientMessage(Component.literal("¡Va a lanzar su onda final! Carga la tuya: mantén ").append(Component.keybind("key.madriguera.ki"))
+                        .append(Component.literal(" y suéltala.")).withStyle(ChatFormatting.YELLOW, ChatFormatting.BOLD), true);
                 }
             }
             if (at % 20 == 0) {
@@ -438,7 +438,8 @@ public final class Duel {
             sl.playSound(null, p.blockPosition(), Reg.KI_LOOP, SoundSource.PLAYERS, 1.6F, 1.0F);
         }
         int bars = Mth.clamp(Math.round(meter / 5.0F), 0, 20);
-        p.displayClientMessage(Component.literal("¡APORREA CLIC DERECHO!  ").withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD)
+        p.displayClientMessage(Component.literal("¡APORREA ").append(Component.keybind("key.madriguera.ki")).append(Component.literal("!  "))
+            .withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD)
             .append(Component.literal("█".repeat(bars)).withStyle(ChatFormatting.AQUA))
             .append(Component.literal("█".repeat(20 - bars)).withStyle(ChatFormatting.DARK_RED)), true);
         if (meter >= 100.0F || clashT > CLASH_MAX && meter >= 50.0F) {
@@ -478,7 +479,7 @@ public final class Duel {
 
     // ================================================================== tu ki (KiItem)
 
-    /** Clic derecho con el ki: en el choque, empuja; si no, empieza a cargar (KiItem). */
+    /** Pulsas la tecla del ki: en el choque, empuja; si no, empieza a cargar (KiKeys, en el cliente). */
     public static void press(ServerPlayer p) {
         if (!clash || !(p.level() instanceof ServerLevel sl) || BurrowData.get(sl).phase != Phase.DUEL) {
             return;

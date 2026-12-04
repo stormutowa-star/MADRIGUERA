@@ -57,6 +57,8 @@ public final class KiFx {
     private static float flash, flashO;
     /** La onda te ha tirado al suelo (tumbado) hasta que te transformas. */
     static boolean downed;
+    /** Tick (de este reloj) en que empezo la ira: las puntas del pelo crecen desde ahi (RageLayer). */
+    private static int rageSince = -1000;
     /** La esfera que rompe el mundo, al soltarla: desde donde cae, su radio y ticks desde que la solto (-1 = no). */
     private static Vec3 dropFrom;
     private static float dropR;
@@ -122,6 +124,14 @@ public final class KiFx {
 
     private static Vec3 bombCenter(BigotesEntity b, Vec3 feet, float r) {
         return feet.add(0.0, 3.6 + r, 0.0);
+    }
+
+    static void rageStarted() {
+        rageSince = age;
+    }
+
+    static int rageAge() {
+        return age - rageSince;
     }
 
     static void flash(float k) {
@@ -242,6 +252,16 @@ public final class KiFx {
             float hr = w * (1.5F + 0.2F * Mth.sin(tt * 1.9F));
             Cinematic.sphere(vc, m, b, hr * 0.5F, 1.0F, 1.0F, 1.0F, 0.9F);
             Cinematic.sphere(vc, m, b, hr, mid[0], mid[1], mid[2], 0.45F);
+        }
+        // tu ki mientras cargas una onda (tecla del ki): una bola azul en las manos que crece
+        if (KiKeys.charge >= 3 && mc.player != null) {
+            Vec3 look = mc.player.getViewVector(pt), right = look.cross(new Vec3(0, 1, 0));
+            right = right.lengthSqr() < 1.0E-4 ? new Vec3(1, 0, 0) : right.normalize();
+            Vec3 hands = mc.player.getEyePosition(pt).add(look.scale(0.75)).add(0.0, -0.45, 0.0).add(right.scale(0.28)).subtract(cam);
+            float r = 0.06F + 0.3F * Mth.clamp((KiKeys.charge + pt) / 60.0F, 0.0F, 1.0F) * (1.0F + 0.08F * Mth.sin(tt * 1.7F));
+            Cinematic.sphere(vc, m, hands, r * 0.55F, 1.0F, 1.0F, 1.0F, 0.95F);
+            Cinematic.sphere(vc, m, hands, r, 0.55F, 0.85F, 1.0F, 0.5F);
+            Cinematic.sphere(vc, m, hands, r * 1.6F, 0.2F, 0.45F, 1.0F, 0.2F);
         }
         int ph = FxDirector.phase;
         // la esfera que rompe el mundo: crece entre sus manos al cielo; al soltarla cae y, al tocar el suelo, estalla

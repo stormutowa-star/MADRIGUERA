@@ -15,7 +15,9 @@ import net.minecraftforge.network.PacketDistributor;
 
 /** Servidor -> cliente: estado de la historia (fase + geometria) y efectos puntuales (pasos, golpes...). */
 public final class Net {
-    private static final byte STATE = 0, FX = 1, CINE = 2, BEAM = 3, SPOT = 4;
+    private static final byte STATE = 0, FX = 1, CINE = 2, BEAM = 3, SPOT = 4, KEY = 5;
+    /** Cliente -> servidor: la tecla del ki (pulsar, cargando con los ticks que lleva, soltar con los ticks cargados). */
+    public static final int KEY_PRESS = 0, KEY_CHARGE = 1, KEY_RELEASE = 2;
     /** Que es un SPOT: donde aparece Nacar (con el tick de la fase, para retomar la escena al volver a entrar). */
     public static final int SPOT_DRAGON = 0;
     static final EventNetworkChannel CH = ChannelBuilder.named(Reg.id("net")).networkProtocolVersion(1).eventNetworkChannel().addListener(Net::onPacket);
@@ -66,13 +68,35 @@ public final class Net {
         CH.send(buf, PacketDistributor.PLAYER.with(p));
     }
 
+    /** Cliente: la tecla del ki al servidor. */
+    public static void key(int op, int ticks) {
+        FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
+        buf.writeByte(KEY).writeByte(op).writeVarInt(ticks);
+        CH.send(buf, PacketDistributor.SERVER.noArg());
+    }
+
     private static void onPacket(CustomPayloadEvent e) {
         CustomPayloadEvent.Context ctx = e.getSource();
         ctx.setPacketHandled(true);
-        if (!ctx.isClientSide()) {
+        FriendlyByteBuf buf = e.getPayload();
+        if (ctx.isServerSide()) {
+            // lo unico que manda el cliente: la tecla del ki (el servidor comprueba que estes transformado y en el combate)
+            ServerPlayer p = ctx.getSender();
+            if (p == null || buf.readableBytes() < 2 || buf.readByte() != KEY) {
+                return;
+            }
+            int op = buf.readByte(), ticks = Math.max(0, Math.min(buf.readVarInt(), 600));
+            ctx.enqueueWork(() -> {
+                if (op == KEY_PRESS) {
+                    Duel.press(p);
+                } else if (op == KEY_CHARGE) {
+                    Duel.charging(p, ticks);
+                } else if (op == KEY_RELEASE) {
+                    Duel.release(p, ticks);
+                }
+            });
             return;
         }
-        FriendlyByteBuf buf = e.getPayload();
         byte kind = buf.readByte();
         if (kind == STATE) {
             int phase = buf.readByte();

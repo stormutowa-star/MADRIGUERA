@@ -169,8 +169,8 @@ public final class Script {
     public static final String WISH_QUOTE = "Pide un deseo, hijo de dos mundos. Solo uno. Lo que pidas, las mareas de este mundo lo traerán.";
     public static final String WISH = "Que este mundo vuelva a ser como era. Y que vuelvan todos los que él mató.";
     /** Lo que se le dice al jugador al transformarse: como se pelea (barra de accion y chat). */
-    public static final String RAGE_HELP = "(Vuelas con doble salto. Golpéale cuerpo a cuerpo. Con el ki en la mano: clic derecho, una ráfaga; "
-        + "mantenlo pulsado y suéltalo, una onda. Si te lanza su onda final, contesta con la tuya y aporrea el clic derecho.)";
+    public static final String RAGE_HELP = "(Vuelas con doble salto. Golpéale cuerpo a cuerpo. Tecla del ki (R, se cambia en Controles): "
+        + "púlsala, una ráfaga; mantenla y suéltala, una onda. Si te lanza su onda final, contesta con la tuya y aporrea la tecla.)";
     /** Lo que dice el abuelo en pleno combate (story/Duel): al empezar, a 3/4, a la mitad, a 1/4, onda final, si caes, si ganas el choque. */
     public static final String[] DUEL_TAUNTS = {
         "Ven, entonces. Enséñame qué te han dejado mis células.",

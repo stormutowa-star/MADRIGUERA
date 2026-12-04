@@ -17,6 +17,8 @@ Todo el texto del juego está en **español**. Lee esto antes de tocar nada: no 
 - Arquitectura **Data-Oriented Design + ECS** (tablas struct-of-arrays, sistemas que recorren datos).
 - **El mar existe**: delante del faro hay mar de verdad (el océano del mundo). La historia dice que el mar **se ha apartado** del
   cabo (un anillo de fondo al descubierto, y el agua quieta más allá, sin olas), nunca que «se fue» o «desapareció».
+- **Poderes del jugador por teclado** (nada de un objeto «Ki» en la mano), con animación de brazos.
+- **Tu super saiyajin**: tu **propio pelo** de la skin se vuelve dorado y de él crecen las puntas (como DMZ); nada de palos encima del pelo negro.
 - **Super saiyajin del abuelo**: se le **eriza su propio pelaje** (mechones cortos y juntos por cabeza, nuca, mejillas, lomo y cola,
   más largos en la coronilla), dorado. Nada de 3 o 4 púas pegadas en la cabeza.
 
@@ -72,7 +74,9 @@ No edites a mano los JSON/PNG/OGG generados: cambia el script y regenera. Excepc
 | `block/RadioBlock` | Radio vieja; clic = fragmento según la fase. Las emisiones del guion las dice el hablante `RADIO`. |
 | `block/SeatBlock`, `ShapedBlock`, `EstufaBlock` | Sillón/taburete (sentarse), muebles con forma; la estufa ya no se usa en la madriguera. |
 | `entity/BigotesEntity` | El abuelo del final (sin IA): forma `OTTER` (nutria dorada), `TRUE` (humanoide, 3,2 bloques, barra de jefe) y `DOWN` (vencido). Solo le hacen daño los jugadores en el combate (`Duel.allowedDamage`). |
-| `entity/KiBlastEntity`, `item/KiItem` | Las ráfagas de ki (las tuyas solo dañan al abuelo; las suyas, a los jugadores; no rompen bloques, no se guardan) y el ki en la mano mientras dura la ira. |
+| `entity/KiBlastEntity` | Las ráfagas de ki (las tuyas solo dañan al abuelo; las suyas, a los jugadores; no rompen bloques, no se guardan). `item/KiItem` ya no se da (sigue registrado para partidas viejas; se quita del inventario). |
+| `client/KiKeys` | Tus poderes **por teclado** (tecla del ki, R por defecto): pulsar = ráfaga, mantener y soltar = onda, aporrear en el choque; manda `Net.key` al servidor y anima los brazos (manos en la cadera al cargar, brazos estirados al lanzar). |
+| `client/SsjSkin` | Lee tu skin y repinta **tu propio pelo** en dorado (la paleta de la coronilla, en coronilla, nuca, lados y flequillo, cabeza y sombrero). |
 | `entity/NutriaEntity`, `MuchachaEntity`, `IkerEntity` | Actores sin IA propia: la historia les dice adónde ir y cuándo hablar. Iker usa el `HumanoidModel` de vanilla (capa ZOMBIE) con `iker.png`. Nutria: rol 0 abuelo, 1 Ruma, 2 Pipo, 9 Lía Pardo (`nutria_pardo.png`). |
 | `client/FxDirector` + `FxEcs` | Efectos de cliente: tabla de ambiente, sonidos, polvo, sacudida, niebla, ceniza, luz cálida de la chimenea. |
 | `client/NutriaModel`, `MuchachaModel` (+ renderers) | Modelos; sus UV coinciden con las tablas de `tools/gen_assets.py`. NutriaModel lleva el pelaje erizado del super saiyajin (`fur()`, piezas `ssj` en cabeza, cuerpo y cola; `bristle()` lo hace crecer; oculto fuera de la cinemática). |
@@ -82,7 +86,7 @@ No edites a mano los JSON/PNG/OGG generados: cambia el script y regenera. Excepc
 | `client/GiganteModel` | El Ahogado (no es entidad: lo dibuja `Cinematic`). UV = `gigante()` en `gen_assets.py`. |
 | `client/BigotesModel` + `BigotesRenderer` | La forma real del abuelo (UV = `bigotes_humano()`), con ojos que brillan; de nutria lo dibuja con `NutriaModel` posado a mano. |
 | `client/KiFx` | Rayos de ki (`Net.beam`), auras DMZ del abuelo y tuya, la cúpula de Pipo, las esferas y **Nácar** (dragón por tramos en espiral; UV = `nacar()`), destello y borde dorado en el HUD. |
-| `client/RageLayer` | Tu super saiyajin furia sobre cualquier skin: pelo dorado erizado y ojos en blanco (fila 4 de la cara de la skin). |
+| `client/RageLayer` | Tu super saiyajin furia: tu cabeza otra vez con el pelo de `SsjSkin`, puntas gruesas que crecen de ese pelo al transformarte, ojos en blanco (fila 4 de la cara de la skin) y los brazos en la pose del ki. |
 | `client/WishScreen` | La ventana del deseo. |
 
 ## La historia (resumen para continuar)
