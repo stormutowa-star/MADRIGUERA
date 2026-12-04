@@ -51,6 +51,8 @@ public final class Reg {
     public static Item SOPA;
     /** Capitulo final: el ki en la mano y las tres esferas de Nacar (de una, dos y tres estrellas). */
     public static Item KI;
+    /** La bufanda roja de Ruma: se pone en el pecho y se ve en el cuello (ScarfLayer). */
+    public static Item BUFANDA;
     public static final Item[] ESFERAS = new Item[3];
     public static Item[] BLOCK_ITEMS;
     public static EntityType<NutriaEntity> NUTRIA;
@@ -150,6 +152,8 @@ public final class Reg {
             h.register(id("sopa_almejas"), SOPA);
             KI = new KiItem(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC).fireResistant());
             h.register(id("ki"), KI);
+            BUFANDA = new com.madriguera.item.ScarfItem(new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON));
+            h.register(id("bufanda"), BUFANDA);
             for (int i = 0; i < ESFERAS.length; i++) {
                 // no arden, no se queman en lava y brillan: no se pueden perder
                 ESFERAS[i] = new Item(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC).fireResistant()

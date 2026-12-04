@@ -17,6 +17,7 @@ Todo el texto del juego está en **español**. Lee esto antes de tocar nada: no 
 - Arquitectura **Data-Oriented Design + ECS** (tablas struct-of-arrays, sistemas que recorren datos).
 - **El mar existe**: delante del faro hay mar de verdad (el océano del mundo). La historia dice que el mar **se ha apartado** del
   cabo (un anillo de fondo al descubierto, y el agua quieta más allá, sin olas), nunca que «se fue» o «desapareció».
+- **La bufanda de Ruma se lleva puesta**: clic derecho, va en el pecho y se ve en el cuello (`item/ScarfItem` + `client/ScarfLayer`).
 - **Poderes del jugador por teclado** (nada de un objeto «Ki» en la mano), con animación de brazos.
 - **Tu super saiyajin**: tu **propio pelo** de la skin se vuelve dorado y de él crecen las puntas (como DMZ); nada de palos encima del pelo negro.
 - **Super saiyajin del abuelo**: se le **eriza su propio pelaje** (mechones cortos y juntos por cabeza, nuca, mejillas, lomo y cola,

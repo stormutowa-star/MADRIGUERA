@@ -1754,7 +1754,30 @@ def items_final():
                 c = (255, 255, 255)
             return c
         tex16(orb, 'esfera_' + str(n), folder='item')
-    for name in ['ki', 'esfera_1', 'esfera_2', 'esfera_3']:
+    # la bufanda de Ruma: icono (punto rojo con rayas claras y flecos) y su textura puesta (ScarfLayer, UV 64x32)
+    def scarf_icon(x, y, rng):
+        if 2 <= x <= 13 and 3 <= y <= 6 or 9 <= x <= 12 and 6 <= y <= 13:
+            c = (196, 44, 48) if (x + y) % 3 else (160, 30, 36)
+            if y in (4, 10):
+                c = (236, 214, 180)
+            if y == 13 and x % 2 == 0:
+                return None  # flecos
+            return c
+        return None
+    tex16(scarf_icon, 'bufanda', folder='item')
+    P = Painter(31)
+
+    def knit(lx, ly, px, py):
+        c = (196, 44, 48) if (py // (S * 2)) % 3 else (236, 214, 180)  # rojo con rayas de lana clara
+        if (px + (py // 2)) % 4 == 0:
+            c = mul(c, 0.84)  # los puntos del tejido
+        return c
+    P.box(0, 0, 8, 3, 5, {'all': knit}, fur=False)
+    P.box(0, 8, 6, 1.5, 4, {'all': knit}, fur=False)
+    P.box(26, 0, 2.2, 8, 0.9, {'all': lambda lx, ly, px, py: mul(knit(lx, ly, px, py), 0.9 if ly < 0.93 else 0.7)}, fur=False)
+    P.box(34, 0, 2, 5.5, 0.9, {'all': lambda lx, ly, px, py: mul(knit(lx, ly, px, py), 0.9 if ly < 0.9 else 0.7)}, fur=False)
+    P.img.crop((0, 0, 64 * S, 32 * S)).save(path('textures', 'entity', 'bufanda.png'))
+    for name in ['ki', 'esfera_1', 'esfera_2', 'esfera_3', 'bufanda']:
         wjson({'parent': 'item/generated', 'textures': {'layer0': 'madriguera:item/' + name}}, 'models', 'item', name + '.json')
 
 
@@ -1823,6 +1846,7 @@ def lang_and_sounds():
         'entity.madriguera.bigotes': 'Bigotes',
         'entity.madriguera.rafaga_ki': 'Ráfaga de ki',
         'item.madriguera.ki': 'Ki',
+        'item.madriguera.bufanda': 'Bufanda de Ruma',
         'key.madriguera.ki': 'Ki: ráfaga (pulsar) / onda (mantener y soltar)',
         'key.categories.madriguera': 'La Madriguera',
         'item.madriguera.esfera_1': 'Esfera de Nácar (una estrella)',

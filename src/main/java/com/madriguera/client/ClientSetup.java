@@ -39,8 +39,9 @@ public final class ClientSetup {
     public static void playerLayers(EntityRenderersEvent.AddLayers e) {
         for (PlayerSkin.Model skin : e.getSkins()) {
             if (e.getPlayerSkin(skin) instanceof LivingEntityRenderer<?, ?> r) {
-                ((LivingEntityRenderer<AbstractClientPlayer, PlayerModel<AbstractClientPlayer>>) r).addLayer(
-                    new RageLayer((LivingEntityRenderer<AbstractClientPlayer, PlayerModel<AbstractClientPlayer>>) r, e.getEntityModels()));
+                var pr = (LivingEntityRenderer<AbstractClientPlayer, PlayerModel<AbstractClientPlayer>>) r;
+                pr.addLayer(new RageLayer(pr, e.getEntityModels()));
+                pr.addLayer(new ScarfLayer(pr, e.getEntityModels()));
             }
         }
     }
@@ -63,5 +64,6 @@ public final class ClientSetup {
         e.registerLayerDefinition(AnselmoModel.LAYER, AnselmoModel::createLayer);
         e.registerLayerDefinition(BigotesModel.LAYER, BigotesModel::createLayer);
         e.registerLayerDefinition(RageLayer.LAYER, RageLayer::createLayer);
+        e.registerLayerDefinition(ScarfLayer.LAYER, ScarfLayer::createLayer);
     }
 }

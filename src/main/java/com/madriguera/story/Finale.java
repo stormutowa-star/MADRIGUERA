@@ -419,7 +419,7 @@ final class Finale {
                     ruma.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
                 }
                 for (ServerPlayer p : sl.players()) {
-                    p.getInventory().clearOrCountMatchingItems(st -> st.is(Items.RED_WOOL) && st.has(DataComponents.CUSTOM_NAME)
+                    p.getInventory().clearOrCountMatchingItems(st -> (st.is(Items.RED_WOOL) || st.is(Reg.BUFANDA)) && st.has(DataComponents.CUSTOM_NAME)
                         && st.getHoverName().getString().startsWith("Bufanda de Ruma"), -1, p.inventoryMenu.getCraftSlots());
                     ItemStack s = finishedScarf();
                     if (!p.addItem(s)) {
@@ -849,6 +849,16 @@ final class Finale {
 
     /** Al volver a entrar en plena escena de Nacar. */
     static void onLogin(ServerPlayer p, BurrowData d) {
+        // la bufanda de antes era lana roja con nombre: ahora es una bufanda de verdad, que se pone
+        var inv = p.getInventory();
+        for (int i = 0; i < inv.getContainerSize(); i++) {
+            ItemStack st = inv.getItem(i);
+            if (st.is(Items.RED_WOOL) && st.has(DataComponents.CUSTOM_NAME) && st.getHoverName().getString().startsWith("Bufanda de Ruma")) {
+                ItemStack scarf = new ItemStack(Reg.BUFANDA);
+                scarf.applyComponents(st.getComponentsPatch());
+                inv.setItem(i, scarf);
+            }
+        }
         if (d.phase == Phase.DRAGON && dragonAt == null && d.t < Script.lastAt(Phase.DRAGON, Script.DRAGON_GONE)) {
             dragonAt = Story.surface((ServerLevel) p.level(), p.blockPosition()).above(16);
         }
@@ -1025,7 +1035,7 @@ final class Finale {
     }
 
     private static ItemStack finishedScarf() {
-        ItemStack s = new ItemStack(Items.RED_WOOL);
+        ItemStack s = new ItemStack(Reg.BUFANDA);
         s.set(DataComponents.CUSTOM_NAME, Component.literal("Bufanda de Ruma").withStyle(ChatFormatting.RED));
         Style ink = Style.EMPTY.withColor(ChatFormatting.GRAY).withItalic(true);
         s.set(DataComponents.LORE, new ItemLore(List.of(Component.literal("«Será roja. O lo que salga.»").withStyle(ink),

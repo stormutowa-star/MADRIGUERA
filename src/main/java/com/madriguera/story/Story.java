@@ -1951,7 +1951,7 @@ public final class Story {
 
     /** La bufanda que Ruma estaba tejiendo para ti (capitulo 1: «Será roja. O lo que salga.»). */
     static ItemStack scarf() {
-        ItemStack s = new ItemStack(Items.RED_WOOL);
+        ItemStack s = new ItemStack(Reg.BUFANDA);
         s.set(DataComponents.CUSTOM_NAME, Component.literal("Bufanda de Ruma (sin acabar)").withStyle(ChatFormatting.RED));
         Style ink = Style.EMPTY.withColor(ChatFormatting.GRAY).withItalic(true);
         s.set(DataComponents.LORE, new ItemLore(List.of(
