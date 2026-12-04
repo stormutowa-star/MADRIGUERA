@@ -708,10 +708,26 @@ final class Finale {
             }
         }
         for (int i = 1; i < 3; i++) {
-            if (!held(sl, i) && onGround(sl, i) == null) {
-                drop(sl, i, sphereSpot(d, i));
+            ItemEntity old = onGround(sl, i);
+            if (old != null) {
+                old.discard(); // una suelta de antes (otra prueba, otro sitio): la de ahora es la buena
+            }
+            if (!held(sl, i)) {
+                drop(sl, i, nearSpot(sl, d, i, p));
             }
         }
+    }
+
+    /**
+     * Delante de ti, a 3 pasos: a la izquierda la de Nerea, a la derecha la de Lia (sus cuerpos pueden no estar ya, asi que
+     * no se espera a encontrarlos). Sin jugador, donde cayeron.
+     */
+    private static BlockPos nearSpot(ServerLevel sl, BurrowData d, int i, ServerPlayer p) {
+        if (p == null) {
+            return sphereSpot(d, i);
+        }
+        Vec3 f = Vec3.directionFromRotation(0.0F, p.getYRot()), r = new Vec3(-f.z, 0.0, f.x);
+        return BlockPos.containing(p.position().add(f.scale(3.0)).add(r.scale(i == 1 ? -2.0 : 2.0)));
     }
 
     private static BlockPos sphereSpot(BurrowData d, int i) {
@@ -760,6 +776,10 @@ final class Finale {
                 continue;
             }
             ItemEntity ie = onGround(sl, i);
+            if (ie != null && p0 != null && ie.distanceToSqr(p0) > 40 * 40) {
+                ie.discard(); // se quedo muy lejos (vuelas mucho): vuelve a aparecer junto a ti
+                ie = null;
+            }
             if (ie == null) {
                 if (i == 0 && p0 != null) {
                     ItemStack s = new ItemStack(Reg.ESFERAS[0]);
@@ -768,7 +788,7 @@ final class Finale {
                     }
                     continue;
                 }
-                BlockPos spot = sphereSpot(d, i);
+                BlockPos spot = nearSpot(sl, d, i, p0);
                 if (sl.hasChunkAt(spot)) {
                     drop(sl, i, spot);
                 }
@@ -780,6 +800,15 @@ final class Finale {
         if (have == 3) {
             Story.setPhase(sl, d, Phase.DRAGON);
             return;
+        }
+        if (d.t % 20 == 0) {
+            // cada esfera en el suelo echa una columna de luz: se ven de lejos
+            for (int i = 1; i < 3; i++) {
+                ItemEntity ie = onGround(sl, i);
+                if (ie != null) {
+                    sl.sendParticles(ParticleTypes.END_ROD, ie.getX(), ie.getY() + 3.0, ie.getZ(), 24, 0.08, 2.5, 0.08, 0.0);
+                }
+            }
         }
         if (next != null) {
             Story.hint(sl, next, "Esferas " + have + "/3");
