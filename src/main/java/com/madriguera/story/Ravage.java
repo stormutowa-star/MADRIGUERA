@@ -35,6 +35,10 @@ public final class Ravage {
     }
 
     static void tick(ServerLevel sl, BurrowData d) {
+        if (d.restored) {
+            Restore.tick(sl, d); // el deseo: la Marea ya no arrasa nada mas, y lo arrasado vuelve
+            return;
+        }
         if (d.ravage < 0) {
             return;
         }

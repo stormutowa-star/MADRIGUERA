@@ -129,7 +129,7 @@ public class NutriaModel extends HierarchicalModel<NutriaEntity> {
      * cajas que se estrechan a lo largo de su -Y, con la raiz metida en la piel para que no se despegue. UV: raiz en
      * (40,40), medio en (40,48) y punta en (40,56), cada franja de un tono (tools/gen_assets.py, otter(), extra «fur»).
      */
-    private static void fur(PartDefinition parent, float[][] tufts) {
+    static void fur(PartDefinition parent, float[][] tufts) {
         PartDefinition fur = parent.addOrReplaceChild(FUR, CubeListBuilder.create(), PartPose.ZERO);
         for (int i = 0; i < tufts.length; i++) {
             float[] t = tufts[i];
@@ -143,7 +143,7 @@ public class NutriaModel extends HierarchicalModel<NutriaEntity> {
     }
 
     /** Ruido fijo en -0,5..0,5 para que los mechones no queden en cuadricula. */
-    private static float jit(int a, int b) {
+    static float jit(int a, int b) {
         return Mth.sin(a * 12.9898F + b * 78.233F) * 0.5F;
     }
 

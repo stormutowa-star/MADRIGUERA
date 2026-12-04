@@ -10,9 +10,9 @@ import java.util.List;
  */
 public final class Script {
     // quien habla (0..2 son las nutrias, iguales que Burrow.ELDER/MOTHER/KID; 4 = Burrow.GIRL; 9 = Burrow.PARDO)
-    public static final int NARR = 3, GIRL = 4, RADIO = 5, VOICE = 6, IKER = 7, ANSELMO = 8, PARDO = 9, POD = 10;
+    public static final int NARR = 3, GIRL = 4, RADIO = 5, VOICE = 6, IKER = 7, ANSELMO = 8, PARDO = 9, POD = 10, BOSS = 11, NACAR = 12;
     public static final String[] NAMES = {"Abuelo Bigotes", "Mamá Ruma", "Pipo", "", "Nerea", "Radio", "Voz al otro lado", "Iker", "Anselmo",
-        "Lía Pardo", "Cápsula"};
+        "Lía Pardo", "Cápsula", "Bigotes", "Nácar"};
 
     // condicion de la linea segun lo que decidiste con la muchacha (HELPED/REFUSED) o en el barco varado (LOVED/FRIENDS)
     public static final int ANY = 0, HELPED = 1, REFUSED = 2, LOVED = 3, FRIENDS = 4;
@@ -35,13 +35,18 @@ public final class Script {
         TITLE_CH4 = 57, TO_TABLE = 58, QUAKE = 59, CINE = 60, ROOF = 61, TITLE_END4 = 62,
         // capitulo 5
         TITLE_CH5 = 63, POD_SPIT = 64, AT_POD = 65, POD_ON = 66, AT_TOWER = 67, AT_NEST = 68, GIVE_SCARF = 69, RUMA_DIES = 70,
-        STREAK = 71, TITLE_END5 = 72, POD_OFF = 73;
+        STREAK = 71, TITLE_END5 = 72, POD_OFF = 73,
+        // capitulo final (las acciones van de 74 a 99: de FX_BASE en adelante son efectos de cliente)
+        TITLE_CH6 = 74, RUINS_SET = 75, FACE_CRACK = 76, TRUE_FORM = 77, KILL_LIA = 78, KILL_IKER = 79, KILL_ANSELMO = 80, KILL_NEREA = 81,
+        WORLD_BREAK = 82, RAGE_ON = 83, BOSS_DOWN = 84, RAGE_OFF = 85, BOSS_GONE = 86, PIPO_WAKE = 87, SPHERES_OUT = 88, SUMMON = 89,
+        WISH_ASK = 90, WISH_GRANT = 91, DRAGON_GONE = 92, EPILOGUE_SET = 93, FINISH_SCARF = 94, TITLE_FIN = 95, PIPO_SLEEP = 96;
     /** Capitulo 5: tick de END4 en que la sima escupe la capsula (antes de que el narrador la describa no se puede llegar a ella). */
     public static final int SPIT_AT = 2500;
     /** Acciones que son efectos de cliente: codigo FX = accion - FX_BASE. */
     public static final int FX_BASE = 100;
     public static final int FX_THUNDER = 101, FX_STEPS = 102, FX_STEPS_AWAY = 103, FX_KNOCK = 104, FX_SCRATCH = 105, FX_MIMIC = 106,
-        FX_OMEN = 107, FX_KNOCK_OUT = 108, FX_SCRATCH_OUT = 110, FX_RUMBLE = 111, FX_LOVE = 112, FX_QUAKE = 113, FX_RATTLE = 114;
+        FX_OMEN = 107, FX_KNOCK_OUT = 108, FX_SCRATCH_OUT = 110, FX_RUMBLE = 111, FX_LOVE = 112, FX_QUAKE = 113, FX_RATTLE = 114,
+        FX_BREAK = 115, FX_FLASH = 116, FX_WISH = 117, FX_RAGE = 118, FX_DRAGON_OUT = 119;
 
     public static final int[] PH, AT, COND, WHO, ACT;
     public static final String[] TXT;
@@ -159,6 +164,22 @@ public final class Script {
         "(apenas un susurro) ...¿Pipo? ¿Has traído a Pipo?",
         "(te aprieta un dedo con la zarpa) No te vayas todavía.",
         "(con los ojos medio cerrados) El fuego... alguien tiene que echar un tronco al fuego."
+    };
+    /** La ventana del deseo (WishScreen): lo que dice Nacar y el deseo que pides. */
+    public static final String WISH_QUOTE = "Pide un deseo, hijo de dos mundos. Solo uno. Lo que pidas, las mareas de este mundo lo traerán.";
+    public static final String WISH = "Que este mundo vuelva a ser como era. Y que vuelvan todos los que él mató.";
+    /** Lo que se le dice al jugador al transformarse: como se pelea (barra de accion y chat). */
+    public static final String RAGE_HELP = "(Vuelas con doble salto. Golpéale cuerpo a cuerpo. Con el ki en la mano: clic derecho, una ráfaga; "
+        + "mantenlo pulsado y suéltalo, una onda. Si te lanza su onda final, contesta con la tuya y aporrea el clic derecho.)";
+    /** Lo que dice el abuelo en pleno combate (story/Duel): al empezar, a 3/4, a la mitad, a 1/4, onda final, si caes, si ganas el choque. */
+    public static final String[] DUEL_TAUNTS = {
+        "Ven, entonces. Enséñame qué te han dejado mis células.",
+        "Pegas como Ruma. Con rabia y sin mirar.",
+        "¡Basta! ¡Esta no es tu guerra, forastero!",
+        "¿Por qué no te quedas en el suelo? ¡Todos se quedan en el suelo!",
+        "¡Si no puedo volver a casa... no volverá nadie!",
+        "Quédate en el suelo. Hazme ese favor.",
+        "No... No puede ser... ¡Eres más fuerte que yo!"
     };
     public static final String RUMA_GONE = "Ruma no se mueve. Ya no respira. Parece dormida, hecha un ovillo junto a la chimenea apagada.";
     /** Capitulo 3, por cercania: el farol que nadie encendio (camino del barco) y las huellas del reves (camino del faro). */
@@ -732,6 +753,143 @@ public final class Script {
         b(E5, 3020, N, "Te llevas la mano al bolsillo. La piedra de Pipo arde. Y por un instante, solo un instante, ves tu propio pulso latir dorado bajo la piel.", FX_OMEN);
         b(E5, 3340, -1, null, TITLE_END5);
 
+        // ================================================================== CAPITULO FINAL: la forma real
+        int Nw = Phase.NORTH6, Rv = Phase.REVEAL, Rg = Phase.RAGE, Fl = Phase.FALL, Sp = Phase.SPHERES, Dr = Phase.DRAGON, Ep = Phase.EPILOGUE;
+        int Bs = BOSS, Nc = NACAR;
+        b(E5, 3700, -1, null, TITLE_CH6);
+        b(E5, 3900, N, "Tapáis a Ruma con la manta buena, la de los domingos. Nerea saca del bolsillo la piedra brillante que le regaló Pipo, "
+            + "la deja a su lado... y luego se lo piensa, y se la vuelve a guardar.", NONE);
+        b(E5, 4200, An, "Hacia el norte, entonces. A la torre. Yo ya no tengo edad para correr, así que no me esperéis... pero tampoco me dejéis atrás.", NONE);
+        amor(E5, 4460, Ne, "Si vamos, vamos juntos. Hasta el final.", NONE);
+        amigos(E5, 4460, Ne, "Vamos. Y esta vez no nos separamos.", NONE);
+        b(E5, 4600, -1, null, NEXT);
+
+        // ---- camino de la torre (la torre en ruinas aparece al acercarte; la escena empieza al llegar: Finale.northTrigger)
+        b(Nw, 0, -1, null, FOLLOW_ON);
+        b(Nw, 200, N, "Salís de la madriguera. Hacia el norte, donde cayó la estela, el cielo tiene un brillo raro: dorado por debajo, "
+            + "como un atardecer que no se acaba nunca.", NONE);
+        b(Nw, 1400, Ne, "¿Y si Iker...? No. No lo digo. Si no lo digo, no pasa.", NONE);
+        b(Nw, 2600, An, "De joven vi una tormenta de rayos sobre el mar. Pensé que nunca vería nada tan grande. ...Qué tonto era.", NONE);
+        b(Nw, 3800, N, "La ceniza que cae ya no es gris. Es dorada. Y quema un poco al tocar la piel.", NONE);
+
+        // ---- la torre: la forma real
+        b(Rv, 0, N, "La torre del norte ha perdido el tejado y medio muro. Delante, un cráter humea en la ceniza, y en el fondo del cráter "
+            + "una cúpula de luz dorada envuelve a alguien pequeño, hecho un ovillo.", RUINS_SET);
+        b(Rv, 260, Ne, "¡Es Pipo! ¡PIPO!", NONE);
+        b(Rv, 440, N, "Sobre los escombros hay una nutria vieja, de pie, de espaldas. El pelo de oro le ondea sin viento. La bufanda verde, deshilachada.", NONE);
+        b(Rv, 700, Bs, "Llegáis tarde, forastero. Pero llegáis. Siempre has sido de los que vuelven.", NONE);
+        b(Rv, 940, Ik, "¡Nere! ¡No os acerquéis! Cayó del cielo hace horas y no se ha movido. Solo... espera.", NONE);
+        b(Rv, 1180, Bs, "Sesenta y tres años en este mundo. Me disteis sopa, una manta, un nombre. Os lo agradezco. De verdad que sí.", NONE);
+        b(Rv, 1440, Bs, "Pero mi madre está al otro lado del cielo. Y este mundo es la única puerta que tengo.", NONE);
+        b(Rv, 1680, An, "Nadie va a abrirte ninguna puerta, nutria.", NONE);
+        b(Rv, 1880, Bs, "(con tristeza) Anselmo. Te robé la voz tantas noches... y nunca te di las gracias.", NONE);
+        b(Rv, 2100, Li, "¡Devuélvenos a Pipo! ¡Él no quiere irse contigo!", NONE);
+        b(Rv, 2300, Bs, "Pipo viene conmigo. Él sí es de los míos.", NONE);
+        b(Rv, 2520, N, "El abuelo se lleva una zarpa a la cara. Tira. Y la cara se le agrieta como barro seco, de arriba abajo.", FACE_CRACK);
+        b(Rv, 2760, N, "Debajo hay otra cosa. Se estira. Crece. Se pone de pie como una persona, más alto que la puerta de la torre: "
+            + "una nutria con cuerpo de hombre, de pelo dorado y erizado, con los ojos del color del agua.", TRUE_FORM);
+        b(Rv, 3020, Bs, "Esta es mi forma de verdad. La que me dio mi madre en Lutra. Perdonad que os la haya escondido tanto tiempo.", NONE);
+        b(Rv, 3260, Bs, "Ahora, quietos. No quiero que esto os duela.", NONE);
+        b(Rv, 3420, Li, "¡Pipo, despierta! ¡Pipo!", NONE);
+        b(Rv, 3560, N, "Lía echa a correr hacia la cúpula. Él no se mueve: solo levanta un dedo.", KILL_LIA);
+        b(Rv, 3800, Ik, "¡NO! ¡LÍA!", NONE);
+        b(Rv, 3920, N, "Iker coge una piedra y corre hacia él, gritando. No llega a dar tres pasos.", KILL_IKER);
+        b(Rv, 4160, Ne, "¡IKER! ¡IKEEER!", NONE);
+        b(Rv, 4380, An, "(se pone delante de vosotros, con los brazos abiertos) Corred. Los dos. ¡CORRED!", NONE);
+        b(Rv, 4560, N, "La luz le atraviesa. Anselmo cae de rodillas, despacio, como quien se sienta a descansar.", KILL_ANSELMO);
+        amor(Rv, 4800, Ne, "(te agarra la cara con las dos manos) Mírame a mí. Solo a mí. No me sueltes la mano.", NONE);
+        amigos(Rv, 4800, Ne, "¡Corre! ¡No mires atrás!", NONE);
+        b(Rv, 5000, -1, null, KILL_NEREA); // pase lo que pase en el barco
+        amor(Rv, 5000, N, "Nerea se pone delante de ti. No te da tiempo a apartarla.", NONE);
+        amigos(Rv, 5000, N, "Nerea te empuja a un lado. La luz le da a ella.", NONE);
+        b(Rv, 5200, N, "Nerea cae en tus brazos. Ya no pesa nada.", NONE);
+        b(Rv, 5440, Bs, "Lo siento, forastero. A ti también te tenía cariño.", NONE);
+        b(Rv, 5640, N, "Se eleva despacio hasta lo más alto. Levanta las dos manos, y entre ellas nace una esfera de luz más grande que la torre.", NONE);
+        b(Rv, 5900, -1, null, WORLD_BREAK);
+        b(Rv, 5920, N, "Y la suelta.", NONE);
+        b(Rv, 6100, N, "El mundo se rompe. El suelo se abre en grietas de luz, el cielo arde, la torre se deshace en polvo. Y la onda te pasa por encima.", NONE);
+        b(Rv, 6400, N, "Silencio. Estás tirado en la ceniza. No sientes las piernas. A tu lado, la mano de Nerea, quieta.", NONE);
+        b(Rv, 6600, -1, null, NEXT);
+
+        // ---- tu: la ira
+        b(Rg, 0, N, "Su ki te ha atravesado entero. Pero no te ha matado. Se ha quedado dentro de ti... y se ha juntado con lo que la cápsula "
+            + "te dejó en la sangre cuando te asomaste.", NONE);
+        b(Rg, 280, N, "La piedra de Pipo, en tu bolsillo, arde. Arde tanto que ya no duele.", NONE);
+        b(Rg, 500, Bs, "¿Sigues vivo? ...Qué raro. Mis células prenden en ti. Como en un hijo de Lutra.", NONE);
+        b(Rg, 740, N, "Piensas en Ruma, en su telar. En Iker riéndose como un burro. En Anselmo con los brazos abiertos. En Lía. En la mano de Nerea.", NONE);
+        b(Rg, 1000, N, "Y algo se rompe dentro de ti. No es tristeza. Es ira.", NONE);
+        b(Rg, 1160, -1, null, RAGE_ON);
+        b(Rg, 1200, N, "Te levantas. El pelo se te eriza, dorado, y el aire a tu alrededor se enciende. Los ojos se te quedan en blanco: "
+            + "sin pupila, solo luz.", NONE);
+        b(Rg, 1460, Bs, "...Así que eras tú. El que faltaba.", NONE);
+        b(Rg, 1700, N, RAGE_HELP, NONE);
+        b(Rg, 1760, -1, null, NEXT);
+        // (el combate no tiene guion fijo: lo lleva story/Duel, y al ganarlo pasa a FALL)
+
+        // ---- el abuelo vencido
+        b(Fl, 0, N, "La onda le atraviesa de lado a lado. El abuelo cae del cielo como una piedra y se estrella en la ceniza.", BOSS_DOWN);
+        b(Fl, 260, N, "El oro se le apaga del pelo. Lo que queda en el suelo es una nutria vieja y pequeña, con una bufanda verde.", NONE);
+        b(Fl, 420, N, "La ira se te apaga despacio, como un fuego sin leña. El pelo vuelve a caer.", RAGE_OFF);
+        b(Fl, 660, Bs, "...Qué fuerte te has hecho, forastero. Más que yo. Como en los cuentos que le contaba a Pipo.", NONE);
+        b(Fl, 920, Bs, "Escúchame, que me queda poco. Las piedras de Pipo... no son piedras. Son las esferas de este mundo. Tres.", NONE);
+        b(Fl, 1200, Bs, "Pipo las encontró en la orilla, donde caí, y las fue regalando: una a ti, una a la muchacha, una a la pequeña de los Pardo.", NONE);
+        b(Fl, 1460, Bs, "Júntalas bajo el cielo y llama a Nácar, la que vive bajo las mareas. Te concederá un deseo. Uno solo.", NONE);
+        b(Fl, 1720, Bs, "Pídele lo que quieras. Que vuelvan. Que el mundo vuelva a ser verde. Yo... yo ya no voy a estar para verlo.", NONE);
+        b(Fl, 1980, Bs, "Dile a Pipo que el abuelo...", NONE);
+        b(Fl, 2140, N, "No termina la frase. Sus ojos se apagan, y su cuerpo se deshace en polvo dorado que sube hacia el cielo, muy arriba.", BOSS_GONE);
+        b(Fl, 2420, N, "En el cráter, la cúpula de luz se apaga. Pipo abre los ojos.", PIPO_WAKE);
+        b(Fl, 2620, K, "...¿Abuelo?", NONE);
+        b(Fl, 2840, N, "No sabes qué decirle. Pipo mira el polvo dorado que sube. Luego te mira a ti, y se agarra a tu pierna sin decir nada.", NONE);
+        b(Fl, 3100, K, "Las piedras brillantes... ¿son las del abuelo? Yo sé dónde están. Una la tienes tú.", SPHERES_OUT);
+        b(Fl, 3320, -1, null, NEXT);
+
+        // ---- las tres esferas (se cogen del suelo: Finale.spheresTrigger)
+        b(Sp, 0, N, "La piedra de tu bolsillo ya no es violeta: es de nácar, con una estrella turquesa dentro. Y late. "
+            + "Las otras dos laten con ella: sientes dónde están.", NONE);
+        b(Sp, 300, K, "La de Nerea la llevaba en el bolsillo. Y la de Lía... Lía decía que la suya era más bonita que la mía.", NONE);
+
+        // ---- Nacar y el deseo
+        b(Dr, 0, N, "Las tres esferas se te escapan de las manos y suben, girando, hasta quedarse quietas en el aire. "
+            + "El cielo se oscurece de golpe, como si alguien hubiera soplado el sol.", SUMMON);
+        b(Dr, 300, N, "De las grietas del suelo sube agua. Agua de mar, fría y salada. Se retuerce hacia el cielo, y toma forma.", NONE);
+        b(Dr, 560, Nc, "Soy Nácar, la que vive bajo las mareas de este mundo. Hace sesenta y tres años que nadie me llamaba.", NONE);
+        b(Dr, 820, Nc, "El guardián que yo envié ya no está. El que lo hundió, tampoco. Y tú has juntado mis esferas.", NONE);
+        b(Dr, 1080, K, "(escondido detrás de tu pierna) ...Es enorme.", NONE);
+        b(Dr, 1260, Nc, "Pide un deseo, hijo de dos mundos. Solo uno.", WISH_ASK); // el guion espera tu deseo (WishScreen)
+        b(Dr, 1320, N, "«" + WISH + "»", NONE);
+        b(Dr, 1560, Nc, "Es un deseo grande. Pero es un buen deseo.", NONE);
+        b(Dr, 1780, Nc, "Hecho.", WISH_GRANT);
+        b(Dr, 2000, Nc, "Cuida de la orilla, hijo de dos mundos. Yo estaré debajo.", NONE);
+        b(Dr, 2200, N, "Nácar se deshace en lluvia: una lluvia tibia que huele a sal y a hierba. Las tres esferas salen disparadas hacia el horizonte, "
+            + "cada una por un lado.", DRAGON_GONE);
+        b(Dr, 2460, N, "Donde cae la lluvia, la ceniza se vuelve tierra; la tierra, hierba. Los troncos negros echan hojas. Y en el cráter, alguien tose.", NONE);
+        amor(Dr, 2700, Ne, "(tosiendo, con los ojos muy abiertos) ...¿Por qué me miras así? ¿Por qué lloras? ...Ven aquí, tonto.", NONE);
+        amigos(Dr, 2700, Ne, "(tosiendo, con los ojos muy abiertos) ...¿Qué ha pasado? ¿Por qué lloras?", NONE);
+        b(Dr, 2900, Ik, "¡Lía! ¡Lía, respira! ...Vale. Respira. Respira.", NONE);
+        b(Dr, 3100, Li, "Me duele todo. Y tengo hambre.", NONE);
+        b(Dr, 3300, An, "(sentado en la ceniza, mirando el cielo) Yo no me había muerto nunca. No lo recomiendo.", NONE);
+        b(Dr, 3500, -1, null, NEXT);
+
+        // ---- unos dias despues: la madriguera
+        b(Ep, 0, -1, null, EPILOGUE_SET);
+        b(Ep, 240, N, "La madriguera huele otra vez a sopa de almejas y a leña de abeto. El fuego crepita. Por la puerta redonda entra luz de verdad: "
+            + "dorada, de tarde.", NONE);
+        b(Ep, 520, M, "Siéntate junto al fuego, cielo. El sillón del medio es el más blandito. ...Te lo dije el primer día, ¿te acuerdas?", NONE);
+        b(Ep, 800, Ik, "Nere dice que me morí. Yo solo me acuerdo de mucho frío y luego mucho calor. Y de que tenía razón: tú estás loco.", NONE);
+        amor(Ep, 1060, Ne, "(se sienta a tu lado y apoya la cabeza en tu hombro) Me prometiste que no me soltarías la mano. Y no me la soltaste. Ni muerta.", NONE);
+        amigos(Ep, 1060, Ne, "Gracias. Por abrir la puerta, por venir a buscarme... y por traerme de vuelta.", NONE);
+        b(Ep, 1340, An, "El mar ha vuelto a la orilla. Esta mañana, desde el faro, he oído las olas. Había olvidado que sonaban así.", NONE);
+        b(Ep, 1600, Li, "Pipo dice que las piedras brillantes se fueron volando. Que las cosas que brillan siempre vuelven a la orilla.", NONE);
+        b(Ep, 1840, K, "Mamá... ¿el abuelo va a volver?", NONE);
+        b(Ep, 2040, M, "(le acaricia la cabeza) No, cariño. Pero lo vamos a recordar. Lo bueno también. Que hubo mucho.", NONE);
+        b(Ep, 2300, M, "Por cierto, cielo... dame la bufanda que llevas en el bolsillo. No me gusta dejar las cosas a medias.", NONE);
+        b(Ep, 2560, N, "Ruma teje un rato junto al fuego, sin decir nada. Pipo se queda dormido en la alfombra, hecho una bola.", PIPO_SLEEP);
+        b(Ep, 2800, M, "Ya está. Roja. Salió roja.", FINISH_SCARF);
+        b(Ep, 3040, N, "Fuera, muy lejos, una radio vieja se enciende sola un momento. Solo estática. Y debajo, muy bajito, el rumor del mar.", NONE);
+        b(Ep, 3300, Ne, "¿Y ahora qué?", NONE);
+        b(Ep, 3480, M, "Ahora, sopa. Mañana... ya veremos.", NONE);
+        b(Ep, 3800, -1, null, TITLE_FIN);
+
         int n = ROWS.size();
         PH = new int[n];
         AT = new int[n];
@@ -755,7 +913,7 @@ public final class Script {
     /** Autocomprobacion al arrancar: cada fase tiene salida, la decision tiene plazo y la tormenta dura ~2 dias de juego. */
     public static void selfCheck() {
         int[] exits = {Phase.INSIDE, Phase.STORM, Phase.STORM2, Phase.AFTER, Phase.RUINS, Phase.TOWER, Phase.END2, Phase.HEART, Phase.FARO,
-            Phase.MESA, Phase.ALZA, Phase.NEST};
+            Phase.MESA, Phase.ALZA, Phase.NEST, Phase.END5, Phase.REVEAL, Phase.RAGE, Phase.FALL, Phase.DRAGON};
         for (int ph : exits) {
             if (lastAt(ph, NEXT) < 0) {
                 throw new IllegalStateException("La fase " + ph + " no tiene NEXT");
@@ -769,6 +927,23 @@ public final class Script {
             || lastAt(Phase.NEST, GIVE_SCARF) > lastAt(Phase.NEST, RUMA_DIES) || lastAt(Phase.NEST, RUMA_DIES) > lastAt(Phase.NEST, NEXT)
             || lastAt(Phase.END5, TITLE_END5) < 0) {
             throw new IllegalStateException("Capitulo 5: POD_SPIT antes de FOLLOW_ON, GIVE_SCARF antes de RUMA_DIES antes de NEXT, y TITLE_END5");
+        }
+        // capitulo final: cada muerte antes de romper el mundo; la ira despues; el abuelo cae, habla y luego se va; el deseo antes de concederse
+        int brk = lastAt(Phase.REVEAL, WORLD_BREAK);
+        for (int kill : new int[]{KILL_LIA, KILL_IKER, KILL_ANSELMO, KILL_NEREA}) {
+            if (lastAt(Phase.REVEAL, kill) < 0 || lastAt(Phase.REVEAL, kill) > brk) {
+                throw new IllegalStateException("Capitulo final: la muerte " + kill + " tiene que pasar antes de WORLD_BREAK");
+            }
+        }
+        if (lastAt(Phase.REVEAL, TRUE_FORM) > lastAt(Phase.REVEAL, KILL_LIA) || lastAt(Phase.RAGE, RAGE_ON) < 0
+            || lastAt(Phase.RAGE, RAGE_ON) > lastAt(Phase.RAGE, NEXT) || lastAt(Phase.FALL, RAGE_OFF) < 0
+            || lastAt(Phase.FALL, BOSS_GONE) < lastAt(Phase.FALL, RAGE_OFF) || lastAt(Phase.FALL, SPHERES_OUT) > lastAt(Phase.FALL, NEXT)
+            || lastAt(Phase.DRAGON, SUMMON) != 0 || lastAt(Phase.DRAGON, WISH_ASK) < 0 || lastAt(Phase.DRAGON, WISH_ASK) > lastAt(Phase.DRAGON, WISH_GRANT)
+            || lastAt(Phase.EPILOGUE, EPILOGUE_SET) != 0 || lastAt(Phase.EPILOGUE, TITLE_FIN) < 0) {
+            throw new IllegalStateException("Capitulo final: orden de TRUE_FORM, RAGE_ON/OFF, BOSS_GONE, SPHERES_OUT, SUMMON, WISH_ASK/GRANT o EPILOGUE_SET");
+        }
+        if (FX_DRAGON_OUT >= FX_BASE + 128 || PIPO_SLEEP >= FX_BASE) {
+            throw new IllegalStateException("Las acciones tienen que quedar por debajo de FX_BASE y los efectos caber en un byte");
         }
         if (lastAt(Phase.HEART, LOVE_ASK) < 0 || lastAt(Phase.HEART, LOVE_ASK) > lastAt(Phase.HEART, KISS)) {
             throw new IllegalStateException("El barco necesita LOVE_ASK antes del beso");
@@ -788,7 +963,7 @@ public final class Script {
         }
     }
 
-    private static int lastAt(int ph, int act) {
+    static int lastAt(int ph, int act) {
         int at = -1;
         for (int i = 0; i < PH.length; i++) {
             if (PH[i] == ph && ACT[i] == act) {

@@ -49,6 +49,15 @@ public final class BurrowData extends SavedData {
     public UUID pardo;
     /** Altura del suelo donde quedo la capsula que escupio la sima; MIN_VALUE = aun no ha salido. */
     public int podY = Integer.MIN_VALUE;
+    // ---- capitulo final
+    /** El abuelo en su forma real (BigotesEntity). */
+    public UUID boss;
+    /** Los jugadores estan transformados (super saiyajin furia): efectos, vuelo y el ki en la mano. */
+    public boolean rage;
+    /** Donde cayeron Nerea, Anselmo, Iker y Lia (indices Finale.DEAD_*): sus esferas se quedan ahi y ahi vuelven a la vida. */
+    public final BlockPos[] deadAt = new BlockPos[4];
+    /** El deseo esta concedido: la Marea deja de arrasar y el mundo se restaura (story/Restore). */
+    public boolean restored;
 
     public static BurrowData get(ServerLevel level) {
         return level.getDataStorage().computeIfAbsent(new SavedData.Factory<>(BurrowData::new, BurrowData::load, null), "madriguera");
@@ -95,6 +104,14 @@ public final class BurrowData extends SavedData {
             d.pardo = tag.getUUID("Pardo");
         }
         d.podY = tag.contains("PodY") ? tag.getInt("PodY") : Integer.MIN_VALUE;
+        if (tag.hasUUID("Boss")) {
+            d.boss = tag.getUUID("Boss");
+        }
+        d.rage = tag.getBoolean("Rage");
+        d.restored = tag.getBoolean("Restored");
+        for (int i = 0; i < d.deadAt.length; i++) {
+            d.deadAt[i] = tag.contains("DeadAt" + i) ? BlockPos.of(tag.getLong("DeadAt" + i)) : null;
+        }
         for (int i = 0; i < 3; i++) {
             if (tag.hasUUID("Otter" + i)) {
                 d.otters[i] = tag.getUUID("Otter" + i);
@@ -159,6 +176,16 @@ public final class BurrowData extends SavedData {
         }
         if (podY != Integer.MIN_VALUE) {
             tag.putInt("PodY", podY);
+        }
+        if (boss != null) {
+            tag.putUUID("Boss", boss);
+        }
+        tag.putBoolean("Rage", rage);
+        tag.putBoolean("Restored", restored);
+        for (int i = 0; i < deadAt.length; i++) {
+            if (deadAt[i] != null) {
+                tag.putLong("DeadAt" + i, deadAt[i].asLong());
+            }
         }
         for (int i = 0; i < 3; i++) {
             if (otters[i] != null) {

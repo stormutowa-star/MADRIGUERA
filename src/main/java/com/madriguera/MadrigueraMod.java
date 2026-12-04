@@ -12,6 +12,7 @@ public class MadrigueraMod {
     public MadrigueraMod(FMLJavaModLoadingContext ctx) {
         Ecs.selfCheck();
         com.madriguera.story.Script.selfCheck();
+        com.madriguera.story.Duel.selfCheck();
         Net.init();
     }
 }

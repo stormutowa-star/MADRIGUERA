@@ -32,8 +32,17 @@ public final class Phase {
     public static final int POD = 23;     // la capsula de Lutra habla con la voz de Anselmo; luego, camino de la torre
     public static final int COUNCIL = 24; // en la torre: lo que sabe la nutria Pardo; luego, camino de la madriguera
     public static final int NEST = 25;    // la madriguera vacia: Ruma, moribunda
-    public static final int END5 = 26;    // la radio con la voz de Pipo, la estela dorada; final abierto del capitulo 5
-    public static final int LAST = END5;
+    public static final int END5 = 26;    // la radio con la voz de Pipo, la estela dorada; final abierto del capitulo 5 (y el puente al final)
+    // ---- capitulo final: la forma real
+    public static final int NORTH6 = 27;  // camino de la torre, donde cayo la estela, con Nerea y Anselmo
+    public static final int REVEAL = 28;  // la torre en ruinas: el abuelo habla, se rompe la cara, su forma real; mata a todos y rompe el mundo
+    public static final int RAGE = 29;    // tu: sus celulas, la ira, super saiyajin furia con la pupila blanca
+    public static final int DUEL = 30;    // el combate (story/Duel)
+    public static final int FALL = 31;    // el abuelo vencido: las tres esferas y Nacar; muere; Pipo despierta
+    public static final int SPHERES = 32; // juntar las tres esferas
+    public static final int DRAGON = 33;  // Nacar y el deseo: el mundo vuelve y los muertos tambien
+    public static final int EPILOGUE = 34; // unos dias despues, en la madriguera: FIN
+    public static final int LAST = EPILOGUE;
 
     /** Fases en las que arriba ruge la tormenta. */
     public static boolean storming(int p) {

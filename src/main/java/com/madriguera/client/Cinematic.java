@@ -892,7 +892,7 @@ public final class Cinematic {
         }
     }
 
-    private static void sphere(VertexConsumer vc, Matrix4f m, Vec3 c, float r, float cr, float cg, float cb, float a) {
+    static void sphere(VertexConsumer vc, Matrix4f m, Vec3 c, float r, float cr, float cg, float cb, float a) {
         int rings = 10, segs = 14;
         for (int i = 0; i < rings; i++) {
             double t0 = Math.PI * i / rings, t1 = Math.PI * (i + 1) / rings;
@@ -912,7 +912,7 @@ public final class Cinematic {
     }
 
     /** Tubo de a a b con radio que ondula a lo largo y en el tiempo (wobble = cuanto ondula). */
-    private static void beam(VertexConsumer vc, Matrix4f m, Vec3 a, Vec3 b, float r, float cr, float cg, float cb, float al, float tt, float wobble) {
+    static void beam(VertexConsumer vc, Matrix4f m, Vec3 a, Vec3 b, float r, float cr, float cg, float cb, float al, float tt, float wobble) {
         Vec3 ax = b.subtract(a);
         double len = ax.length();
         if (len < 1.0E-3) {
@@ -943,7 +943,7 @@ public final class Cinematic {
         vc.addVertex(m, (float) q.x, (float) q.y, (float) q.z).setColor(cr * al, cg * al, cb * al, al);
     }
 
-    private static void ribbon(VertexConsumer vc, Matrix4f m, Vec3 a, Vec3 b, float w0, float w1, float cr, float cg, float cb, float a0, float a1) {
+    static void ribbon(VertexConsumer vc, Matrix4f m, Vec3 a, Vec3 b, float w0, float w1, float cr, float cg, float cb, float a0, float a1) {
         Vec3 d = b.subtract(a);
         Vec3 side = d.cross(a.scale(-1.0));
         if (side.lengthSqr() < 1.0E-8) {

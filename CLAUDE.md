@@ -41,10 +41,11 @@ No edites a mano los JSON/PNG/OGG generados: cambia el script y regenera. Excepc
 
 - `/madriguera aqui` — excava la madriguera delante del jugador y empieza la historia.
 - `/madriguera reiniciar` — borra el estado de la historia (los bloques y el terreno arrasado se quedan).
-- `/madriguera fase <n>` — salta a una fase (ver `Phase.java`, 0–26; desde la 18 te lleva al faro y lo levanta; la 20 os sienta a la mesa, la 21 lanza la cinemática; la 23 te pone junto a la cápsula, la 24 en la torre con Iker y Lía, la 25 en el salón de la madriguera con Ruma, la 26 cuando Ruma ya se ha ido); útil para que el usuario pruebe trozos. Desde 11 (TRAIL) fuerza la decisión «ayudar».
+- `/madriguera fase <n>` — salta a una fase (ver `Phase.java`, 0–26; desde la 18 te lleva al faro y lo levanta; la 20 os sienta a la mesa, la 21 lanza la cinemática; la 23 te pone junto a la cápsula, la 24 en la torre con Iker y Lía, la 25 en el salón de la madriguera con Ruma, la 26 cuando Ruma ya se ha ido; del 27 al 34 el capítulo final, dando por hecho lo anterior: 27 sales de la madriguera, 28 la torre en ruinas, 29 la ira, 30 el combate ya transformado, 31 el abuelo vencido, 32 las esferas, 33 Nácar, 34 el epílogo); útil para que el usuario pruebe trozos. Desde 11 (TRAIL) fuerza la decisión «ayudar».
 - `/madriguera ir` — te lleva a la entrada.
 - `/madriguera decidir ayudar|ignorar` — lo ejecutan los botones del chat en la decisión de la muchacha (sin permisos).
 - `/madriguera corazon si|no` — lo ejecuta la ventana de la confesión de Nerea (`client/LoveScreen`, sin permisos).
+- `/madriguera deseo` — lo ejecuta la ventana del deseo de Nácar (`client/WishScreen`, sin permisos).
 
 ## Mapa del código (`src/main/java/com/madriguera/`)
 
@@ -53,7 +54,7 @@ No edites a mano los JSON/PNG/OGG generados: cambia el script y regenera. Excepc
 | `MadrigueraMod` | Entrada del mod; corre `Ecs.selfCheck()` y `Script.selfCheck()` al arrancar. |
 | `Reg` | Registro de bloques, ítems, entidades y sonidos (evento `RegisterEvent`). |
 | `ecs/Ecs` | Núcleo ECS: máscara de componentes `long[]`, free-list, arrays SoA en subclases. |
-| `story/Phase` | Fases: IDLE, OMEN, INVITE, INSIDE, STORM, GIRL, STORM2, AFTER, DAWN, RUINS, DONE; cap. 2: TRAIL, ESCORT, TOWER, END2; cap. 3: ROAD, HEART, COAST, FARO, END3; cap. 4: MESA, ALZA, END4; cap. 5: POD, COUNCIL, NEST, END5 (`LAST`). |
+| `story/Phase` | Fases: IDLE, OMEN, INVITE, INSIDE, STORM, GIRL, STORM2, AFTER, DAWN, RUINS, DONE; cap. 2: TRAIL, ESCORT, TOWER, END2; cap. 3: ROAD, HEART, COAST, FARO, END3; cap. 4: MESA, ALZA, END4; cap. 5: POD, COUNCIL, NEST, END5; final: NORTH6, REVEAL, RAGE, DUEL, FALL, SPHERES, DRAGON, EPILOGUE (`LAST`). |
 | `story/Script` | **El guion entero como tabla**: fase, tick, condición, quién habla, texto, acción. Más pools de charla y radio. |
 | `story/Story` | Director del servidor: sistemas Script → Trigger → Route → Home → Speech → Storm → Ravage → Sync; comandos. |
 | `story/StoryEcs` | Componentes ACTOR / ROUTE / HOME / SPEECH (nutrias, Nerea y frases pendientes). |
@@ -62,11 +63,16 @@ No edites a mano los JSON/PNG/OGG generados: cambia el script y regenera. Excepc
 | `story/BurrowData` | Estado persistente (`SavedData`): fase, tick, decisión, UUIDs, progreso del arrasado. |
 | `story/Ravage` + `RavagedChunks` | Arrasa la superficie del **mundo entero** tras la Marea: radio 64 primero, luego por anillos alrededor de cada jugador, los chunks cargados que falten (4 por tick; los hechos se guardan). Solo terreno natural. |
 | `story/Coast` | Capítulo 3: el farol, el barco varado y el faro (cabo, fondo que dejó el mar al apartarse, fuste rayado, caracol de 27 escalones, galería, linterna, cúpula, casa del farero, muelle). Capítulo 4: la sima. Capítulo 5: la cápsula de Lutra (`buildPod`, panel `podPanel`). |
+| `story/Finale` | Capítulo final: la torre en ruinas y el cráter, dónde está el abuelo en cada escena (`sceneSystem`), las cuatro muertes (`slay`, guarda dónde cae cada uno en `BurrowData.deadAt`), la ruptura del mundo, la ira (`applyRage`/`stripRage`), las tres esferas, Nácar, el deseo (revive a los cuatro donde cayeron) y el epílogo. |
+| `story/Duel` | El combate: tabla struct-of-arrays de ataques (ráfaga, embestida, onda, lluvia, parpadeo, onda final), suelo de vida del 15 % que solo rompe el choque de ondas (aporrear clic derecho), tu ki (`press`/`charging`/`release`), y no puedes morir (`onPlayerDown`). `selfCheck()` al arrancar. |
+| `story/Restore` | El deseo: lo que arrasó la Marea vuelve (troncos con copa, hierba y flores, fuera cristales y sculk), chunk a chunk en los chunks de `RavagedChunks`. Con `restored`, `Ravage` deja de arrasar. |
 | `story/North` | Capítulo 2: dónde están (y cómo se construyen) el campamento de Nerea (~170 al norte) y la torre del norte (~330). |
 | `story/Net` | Paquetes servidor→cliente: estado (fase + geometría) y efectos puntuales (códigos FX). |
 | `block/RoundDoorBlock` + `FachadaBlock` | Puerta circular: un bloque con modelo 3x2 + 5 bloques invisibles; techo a 1,625 → hay que agacharse. |
 | `block/RadioBlock` | Radio vieja; clic = fragmento según la fase. Las emisiones del guion las dice el hablante `RADIO`. |
 | `block/SeatBlock`, `ShapedBlock`, `EstufaBlock` | Sillón/taburete (sentarse), muebles con forma; la estufa ya no se usa en la madriguera. |
+| `entity/BigotesEntity` | El abuelo del final (sin IA): forma `OTTER` (nutria dorada), `TRUE` (humanoide, 3,2 bloques, barra de jefe) y `DOWN` (vencido). Solo le hacen daño los jugadores en el combate (`Duel.allowedDamage`). |
+| `entity/KiBlastEntity`, `item/KiItem` | Las ráfagas de ki (las tuyas solo dañan al abuelo; las suyas, a los jugadores; no rompen bloques, no se guardan) y el ki en la mano mientras dura la ira. |
 | `entity/NutriaEntity`, `MuchachaEntity`, `IkerEntity` | Actores sin IA propia: la historia les dice adónde ir y cuándo hablar. Iker usa el `HumanoidModel` de vanilla (capa ZOMBIE) con `iker.png`. Nutria: rol 0 abuelo, 1 Ruma, 2 Pipo, 9 Lía Pardo (`nutria_pardo.png`). |
 | `client/FxDirector` + `FxEcs` | Efectos de cliente: tabla de ambiente, sonidos, polvo, sacudida, niebla, ceniza, luz cálida de la chimenea. |
 | `client/NutriaModel`, `MuchachaModel` (+ renderers) | Modelos; sus UV coinciden con las tablas de `tools/gen_assets.py`. NutriaModel lleva el pelaje erizado del super saiyajin (`fur()`, piezas `ssj` en cabeza, cuerpo y cola; `bristle()` lo hace crecer; oculto fuera de la cinemática). |
@@ -74,6 +80,10 @@ No edites a mano los JSON/PNG/OGG generados: cambia el script y regenera. Excepc
 | `client/Cinematic` + `CinematicScreen` | La cinemática del faro: planos de cámara en tabla (`SHOTS`, anclas con su delante/derecha), pistas de animación (`G_*` el Ahogado, `B_*` el abuelo), sucesos por tick (sonidos DMZ, partículas, sacudidas), la onda (bola, rayo, estela) y las bandas negras con subtítulos. La cámara es un `Marker` fuera del mundo puesto con `setCameraEntity`. |
 | `client/DmzAura` | Port del aura 2D de DragonMineZ: su shader `aura`, sus texturas y su colocación (cartel que gira, cruz al mirar empinado). |
 | `client/GiganteModel` | El Ahogado (no es entidad: lo dibuja `Cinematic`). UV = `gigante()` en `gen_assets.py`. |
+| `client/BigotesModel` + `BigotesRenderer` | La forma real del abuelo (UV = `bigotes_humano()`), con ojos que brillan; de nutria lo dibuja con `NutriaModel` posado a mano. |
+| `client/KiFx` | Rayos de ki (`Net.beam`), auras DMZ del abuelo y tuya, la cúpula de Pipo, las esferas y **Nácar** (dragón por tramos en espiral; UV = `nacar()`), destello y borde dorado en el HUD. |
+| `client/RageLayer` | Tu super saiyajin furia sobre cualquier skin: pelo dorado erizado y ojos en blanco (fila 4 de la cara de la skin). |
+| `client/WishScreen` | La ventana del deseo. |
 
 ## La historia (resumen para continuar)
 
@@ -126,20 +136,20 @@ No edites a mano los JSON/PNG/OGG generados: cambia el script y regenera. Excepc
    cielo de sur a norte (`STREAK`, partículas que se ven de lejos), algo aterriza muy lejos hacia el norte (la torre, Iker), y tu
    pulso late dorado bajo la piel. «Capítulo 5 — Continuará...».
 
-### Lo que el usuario ha decidido para los próximos capítulos («a su tiempo»)
-
-- El abuelo Bigotes es el **villano**: nutria alienígena (Lutra) con células saiyajin, causante del desastre; quiere destruir el
-  mundo para volver al suyo. Tiene a Pipo.
-- Saca su **forma real**: **nutria humanoide super saiyajin 1** (su forma final), lo destruye todo, **os mata a todos** y destruye el mundo.
-- Pero el jugador ha absorbido muchas **células saiyajin** (ganchos ya sembrados: la piedra de Pipo que late con la cápsula, el
-  pulso dorado bajo la piel) y se transforma **con la ira** en **super saiyajin fase 1 «rage», con la pupila blanca**.
-- **Combate final** muy bueno contra el abuelo: le gana. Antes de morir, el abuelo le dice que hay **3 esferas del dragón**, y que
-  el **dragón de este planeta** (un OC del usuario, **no** es Shenlong) concede un deseo: **restaurar el planeta y revivir a todos**
-  los que mató.
-
-Ganchos que siguen abiertos: Pipo (¿tiene ya fuerza saiyajin?), la torre del norte y lo que aterrizó junto a ella, el cuaderno que se
-escribe solo, el faro sin techo, la cápsula en el borde de la sima, la bufanda de Ruma, la decisión guardada en `BurrowData.choice`.
-Ganchos del capítulo 4 que siguen: la tercera hilera de huellas, la luz que se apagó sola, la radio con el cable cortado. Ganchos del capítulo 3: el faro que se enciende y se apaga, la radio que dice nombres de los de dentro, la nutria Pardo,
+13. **Capítulo final — La forma real** (lo que decidió el usuario) — END5: título; tapáis a Ruma; NEXT. **NORTH6**: Nerea y Anselmo
+   te siguen hacia la torre; al acercarte, `prepareRuins` (torre sin la parte de arriba, cráter delante, Pipo dormido en una cúpula de
+   luz, Iker y Lía fuera, el abuelo dorado de pie arriba). **REVEAL**: el abuelo **habla** (hablante `BOSS`): Lutra, su madre, «este
+   mundo es la única puerta»; se rompe la cara (`FACE_CRACK`) y sale su **forma real**: **nutria humanoide super saiyajin 1**
+   (`TRUE_FORM`); mata a Lía, Iker, Anselmo y Nerea (`KILL_*`), y **rompe el mundo** (`WORLD_BREAK`: la torre se deshace, grietas de
+   luz, te deja con un hilo de vida). **RAGE**: sus células prenden en ti (lo que la cápsula te dejó en la sangre) → **super saiyajin
+   furia con la pupila blanca** (`RAGE_ON`: fuerza, velocidad, aguante, vuelo, el ki en la mano; «así que eras tú, el que faltaba»).
+   **DUEL**: el combate (`Duel`). **FALL**: cae, vuelve a ser una nutria vieja, te habla de las **tres esferas** (eran las piedras
+   brillantes de Pipo: la tuya, la de Nerea y la de Lía) y de **Nácar** (OC del usuario, nombre puesto por mí: dragón de las mareas, de
+   nácar y espuma; envió al Ahogado), y se deshace en polvo dorado; Pipo despierta. **SPHERES**: las juntas (la tuya en el bolsillo,
+   las otras donde cayeron ellas; brillan a través de las paredes, no se pierden). **DRAGON**: Nácar y el deseo (`WishScreen`): el mundo
+   vuelve a ser verde (`Restore`) y los cuatro vuelven a la vida donde cayeron. **EPILOGUE**: unos días después, todos (Ruma también)
+   en la madriguera remendada; Ruma acaba la bufanda («Salió roja»); «Ahora, sopa. Mañana... ya veremos». **Fin**.
+Cabos sueltos que quedan tras el final (por si algún día hay más). Del capítulo 4: la tercera hilera de huellas, la luz que se apagó sola, la radio con el cable cortado. Ganchos del capítulo 3: el faro que se enciende y se apaga, la radio que dice nombres de los de dentro, la nutria Pardo,
 los pastores que «han bajado al río». Ganchos que ya venían del capítulo 1: la torre del norte y sus supervivientes, Iker, el viejo Anselmo y su voz imitada,
 el mapa de las madrigueras (cruces = familias que dejaron de contestar), algo que rasca dentro de las paredes,
 los cristales violetas que «echan raíces», y la decisión guardada en `BurrowData.choice`.
@@ -176,7 +186,16 @@ los cristales violetas que «echan raíces», y la decisión guardada en `Burrow
 - Lluvia: tras la Marea (MORNING, TRAIL_START) solo 6 min de llovizna; después el tiempo de vanilla (va y viene).
 - Vanilla solo avanza la animación del brazo (`updateSwingTime`) en `Monster`: nutrias y Nerea lo llaman en su `aiStep`.
 - `BurrowData.signs` es un campo de bits compartido: 1/2/4 pistas del cap. 2, 8/16 señales del cap. 3, 32 madriguera ya preparada
-  (agujero, fuego apagado), 64 ya vista desde fuera, 128 Ruma ha muerto (cap. 5). No reutilices esos bits.
+  (agujero, fuego apagado), 64 ya vista desde fuera, 128 Ruma ha muerto (cap. 5), 256 torre en ruinas (final). No reutilices esos bits.
+- Las acciones del guion van de 0 a 99: de `FX_BASE` (100) en adelante son efectos de cliente (cabe un byte). Ya no queda sitio
+  más que 97–99; si hace falta más, sube `FX_BASE` y todos los `FX_*` a la vez (`Script.selfCheck` lo vigila).
+- Hay más de 32 fases: en el cliente las máscaras de fase son `long` (`FxDirector.bits`, `1L << fase`).
+- Quién ya no existe se decide **por rol**, no por UUID (`Story.gone`): el abuelo-nutria desde el cap. 5 (en el final es
+  `BigotesEntity`, con su propio UUID en `BurrowData.boss`); Pipo entre el cap. 5 y el final. Las entidades guardadas en su chunk
+  vuelven al cargarlo: `onJoin` y `rumaSystem` las quitan.
+- Desde que el abuelo rompe el mundo hasta que cae, los jugadores no mueren (`Story.onDeath` cancela y `Duel.onPlayerDown` te levanta).
+  La ira (efectos infinitos, vuelo, el ki) se repone cada segundo y se quita al acabar o al entrar con ella ya terminada.
+- `Duel` guarda su estado en estáticos: al reiniciar el servidor a mitad del combate sigue «pensando», con la vida que tenga el abuelo.
 - Lía Pardo es una `NutriaEntity` con rol 9 (igual que `Burrow.PARDO` y el hablante `Script.PARDO`); el renderer usa la textura 3.
 - Cinemática (cap. 4): desde el cabo la galería del faro tapa la cúpula; por eso estáis en la arena a ≥23 bloques de la torre y el abuelo
   en el borde norte de la cúpula. Si mueves a alguien, comprueba la línea de visión por encima del borde de la galería (radio 5, altura H).

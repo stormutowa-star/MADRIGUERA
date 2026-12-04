@@ -10,6 +10,11 @@ import com.madriguera.block.RoundDoorBlock;
 import com.madriguera.block.SeatBlock;
 import com.madriguera.block.ShapedBlock;
 import com.madriguera.entity.AnselmoEntity;
+import com.madriguera.entity.BigotesEntity;
+import com.madriguera.entity.KiBlastEntity;
+import com.madriguera.item.KiItem;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.item.Rarity;
 import com.madriguera.entity.IkerEntity;
 import com.madriguera.entity.MuchachaEntity;
 import com.madriguera.entity.NutriaEntity;
@@ -44,12 +49,17 @@ public final class Reg {
     public static Block ESTUFA, TUBO, SILLON, TABURETE, MESA, PUERTA, FACHADA, RADIO, FOGATA, LAMPARA, FARO_LAMP;
     public static BlockEntityType<FaroLampEntity> FARO_BE;
     public static Item SOPA;
+    /** Capitulo final: el ki en la mano y las tres esferas de Nacar (de una, dos y tres estrellas). */
+    public static Item KI;
+    public static final Item[] ESFERAS = new Item[3];
     public static Item[] BLOCK_ITEMS;
     public static EntityType<NutriaEntity> NUTRIA;
     public static EntityType<SeatEntity> SEAT;
     public static EntityType<MuchachaEntity> MUCHACHA;
     public static EntityType<IkerEntity> IKER;
     public static EntityType<AnselmoEntity> ANSELMO;
+    public static EntityType<BigotesEntity> BIGOTES;
+    public static EntityType<KiBlastEntity> KI_BALL;
 
     public static final SoundEvent VIENTO = sound("tormenta_viento");
     public static final SoundEvent LLUVIA = sound("tormenta_lluvia");
@@ -138,6 +148,14 @@ public final class Reg {
                 .nutrition(8).saturationModifier(0.8F).usingConvertsTo(Items.BOWL)
                 .effect(new MobEffectInstance(MobEffects.REGENERATION, 200, 0), 1.0F).build()));
             h.register(id("sopa_almejas"), SOPA);
+            KI = new KiItem(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC).fireResistant());
+            h.register(id("ki"), KI);
+            for (int i = 0; i < ESFERAS.length; i++) {
+                // no arden, no se queman en lava y brillan: no se pueden perder
+                ESFERAS[i] = new Item(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC).fireResistant()
+                    .component(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true));
+                h.register(id("esfera_" + (i + 1)), ESFERAS[i]);
+            }
         });
         e.register(Registries.ENTITY_TYPE, h -> {
             NUTRIA = EntityType.Builder.of(NutriaEntity::new, MobCategory.CREATURE).sized(0.6F, 0.9F).eyeHeight(0.75F)
@@ -156,6 +174,13 @@ public final class Reg {
             ANSELMO = EntityType.Builder.of(AnselmoEntity::new, MobCategory.CREATURE).sized(0.6F, 1.75F).eyeHeight(1.55F)
                 .clientTrackingRange(10).build("anselmo");
             h.register(id("anselmo"), ANSELMO);
+            // seguimiento de cerca y cada tick: el combate es rapido y lo mueve el servidor
+            BIGOTES = EntityType.Builder.of(BigotesEntity::new, MobCategory.MONSTER).sized(0.6F, 0.9F).fireImmune()
+                .clientTrackingRange(16).updateInterval(1).build("bigotes");
+            h.register(id("bigotes"), BIGOTES);
+            KI_BALL = EntityType.Builder.<KiBlastEntity>of(KiBlastEntity::new, MobCategory.MISC).sized(0.5F, 0.5F).fireImmune()
+                .clientTrackingRange(16).updateInterval(1).build("rafaga_ki");
+            h.register(id("rafaga_ki"), KI_BALL);
         });
         e.register(Registries.SOUND_EVENT, h -> {
             for (SoundEvent s : ALL_SOUNDS) {
@@ -170,6 +195,7 @@ public final class Reg {
         e.put(MUCHACHA, MuchachaEntity.createAttributes().build());
         e.put(IKER, IkerEntity.createAttributes().build());
         e.put(ANSELMO, AnselmoEntity.createAttributes().build());
+        e.put(BIGOTES, BigotesEntity.createAttributes().build());
     }
 
     @SubscribeEvent

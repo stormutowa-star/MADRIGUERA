@@ -39,17 +39,17 @@ public final class FxDirector {
     static final SoundEvent[] SND = {Reg.VIENTO, Reg.LLUVIA, Reg.TRUENO, Reg.CRUJIDO, Reg.TIERRA, Reg.PASO, Reg.GOLPE, Reg.ARANAZO, Reg.IMITACION, Reg.PRESAGIO};
     // donde suena un ambiente
     static final int P_ABOVE = 0, P_CEIL = 1, P_PLAYER = 2, P_FAR = 3;
-    static final int STORMY = bits(Phase.STORM, Phase.GIRL, Phase.STORM2);
+    static final long STORMY = bits(Phase.STORM, Phase.GIRL, Phase.STORM2);
 
     /**
      * Tabla de ambiente (struct-of-arrays): en que fases, que sonido, cada cuanto, donde, y si sacude o suelta tierra.
      * La tormenta suena arriba y lejos (encima del techo, con volumen bajo y ficheros ya muy filtrados): se oye como
      * se oye escondido bajo tierra, no como si estuvieras en mitad de ella.
      */
-    static final int[] A_PHASES = {
+    static final long[] A_PHASES = {
         bits(Phase.OMEN, Phase.INVITE, Phase.INSIDE), STORMY, STORMY, STORMY,
         STORMY, STORMY, bits(Phase.AFTER), bits(Phase.AFTER), bits(Phase.RUINS, Phase.DONE, Phase.TRAIL, Phase.ESCORT, Phase.TOWER, Phase.END2, Phase.ROAD, Phase.HEART, Phase.COAST, Phase.FARO, Phase.END3, Phase.MESA, Phase.END4,
-            Phase.POD, Phase.COUNCIL, Phase.NEST, Phase.END5), bits(Phase.DONE)};
+            Phase.POD, Phase.COUNCIL, Phase.NEST, Phase.END5, Phase.NORTH6, Phase.REVEAL, Phase.RAGE, Phase.FALL, Phase.SPHERES), bits(Phase.DONE)};
     static final int[] A_SOUND = {PRESAGIO, VIENTO, LLUVIA, TRUENO, CRUJIDO, TIERRA, PASO, CRUJIDO, PRESAGIO, PASO};
     static final int[] A_MIN = {420, 196, 196, 300, 400, 350, 700, 500, 900, 2400};
     static final int[] A_MAX = {800, 204, 204, 800, 900, 800, 1300, 900, 1800, 4800};
@@ -62,6 +62,8 @@ public final class FxDirector {
     static final FxEcs W = new FxEcs(256);
     static final RandomSource R = RandomSource.create();
     static int phase;
+    /** Capitulo final: los jugadores estan transformados (aura, pelo dorado y ojos en blanco: KiFx y RageLayer). */
+    static boolean rage;
     static Burrow burrow;
     static int age;
     static float fog, fogO, shake;
@@ -70,21 +72,24 @@ public final class FxDirector {
     private FxDirector() {
     }
 
-    private static int bits(int... ps) {
-        int m = 0;
+    /** Mascara de fases (long: ya hay mas de 32). */
+    private static long bits(int... ps) {
+        long m = 0L;
         for (int p : ps) {
-            m |= 1 << p;
+            m |= 1L << p;
         }
         return m;
     }
 
     // ================================================================== red
 
-    public static void onState(int ph, boolean built, long origin, int dir, int steps) {
+    public static void onState(int ph, boolean built, long origin, int dir, int steps, boolean rg) {
         if (ph != phase) {
             java.util.Arrays.fill(aNext, 0);
+            KiFx.onPhase(ph);
         }
         phase = ph;
+        rage = rg;
         burrow = built ? new Burrow(BlockPos.of(origin), Direction.from2DDataValue(dir), steps) : null;
     }
 
@@ -151,6 +156,22 @@ public final class FxDirector {
                 W.dustFall(18, 120);
             }
             case 12 -> Minecraft.getInstance().setScreen(new LoveScreen()); // Nerea se confiesa: ventana en mitad de la pantalla
+            case 15 -> { // el abuelo rompe el mundo: todo tiembla, la luz lo llena todo, un rugido hondo
+                LocalPlayer p = Minecraft.getInstance().player;
+                if (p != null) {
+                    W.emitter(p.getX(), p.getY() + 6, p.getZ(), TRUENO, 3.0F, 0.45F, 0, 30, 5);
+                    level.playLocalSound(p.getX(), p.getY(), p.getZ(), SoundEvents.GENERIC_EXPLODE.value(), SoundSource.AMBIENT, 2.0F, 0.5F, false);
+                }
+                W.shake(3.2F, 160);
+                KiFx.flash(1.0F);
+            }
+            case 16 -> KiFx.flash(0.85F); // destello blanco
+            case 17 -> Minecraft.getInstance().setScreen(new WishScreen()); // Nacar: pide un deseo
+            case 18 -> { // te transformas
+                W.shake(1.8F, 50);
+                KiFx.flash(1.0F);
+            }
+            case 19 -> KiFx.dragonLeaves(); // Nacar se deshace en lluvia
             case 13 -> { // capitulo 4: tiembla la casa del farero (se abre la sima en el fondo al descubierto)
                 LocalPlayer p = Minecraft.getInstance().player;
                 if (p != null) {
@@ -221,7 +242,7 @@ public final class FxDirector {
         }
         boolean near = p.position().distanceToSqr(burrow.hallCenter()) < 60 * 60;
         for (int i = 0; i < A_SOUND.length; i++) {
-            if ((A_PHASES[i] & (1 << phase)) == 0 || (A_PLACE[i] != P_PLAYER && !near)) {
+            if ((A_PHASES[i] & (1L << phase)) == 0 || (A_PLACE[i] != P_PLAYER && !near)) {
                 continue;
             }
             if (aNext[i] == 0) {
@@ -347,7 +368,10 @@ public final class FxDirector {
                 case Phase.STORM, Phase.GIRL, Phase.STORM2 -> outside ? 1.0F : 0.0F;
                 case Phase.AFTER -> outside ? 0.7F : 0.0F;
                 case Phase.DAWN, Phase.RUINS, Phase.DONE, Phase.TRAIL, Phase.ESCORT, Phase.TOWER, Phase.END2, Phase.ROAD, Phase.HEART, Phase.COAST, Phase.FARO, Phase.END3,
-                    Phase.MESA, Phase.ALZA, Phase.END4, Phase.POD, Phase.COUNCIL, Phase.NEST, Phase.END5 -> outside ? 0.6F : 0.0F;
+                    Phase.MESA, Phase.ALZA, Phase.END4, Phase.POD, Phase.COUNCIL, Phase.NEST, Phase.END5, Phase.NORTH6, Phase.FALL, Phase.SPHERES
+                    -> outside ? 0.6F : 0.0F;
+                case Phase.REVEAL, Phase.RAGE, Phase.DUEL -> outside ? 0.75F : 0.0F;
+                case Phase.DRAGON -> outside ? 0.5F : 0.0F;
                 default -> 0.0F;
             };
         }
@@ -358,7 +382,13 @@ public final class FxDirector {
                 double x = p.getX() + R.nextGaussian() * 7, y = p.getY() + R.nextDouble() * 6 - 1, z = p.getZ() + R.nextGaussian() * 7;
                 level.addParticle(i < 7 ? ParticleTypes.ASH : ParticleTypes.REVERSE_PORTAL, x, y, z, 0.02, -0.01, 0.0);
             }
-        } else if (outside && phase >= Phase.DAWN && burrow != null) {
+        } else if (outside && (phase == Phase.REVEAL || phase == Phase.RAGE || phase == Phase.DUEL) && burrow != null) {
+            // el mundo roto: ceniza dorada y brasas que suben
+            for (int i = 0; i < 8; i++) {
+                double x = p.getX() + R.nextGaussian() * 9, y = p.getY() + R.nextDouble() * 8 - 2, z = p.getZ() + R.nextGaussian() * 9;
+                level.addParticle(i < 4 ? ParticleTypes.ASH : i < 6 ? ParticleTypes.WHITE_ASH : ParticleTypes.SMALL_FLAME, x, y, z, 0.0, i >= 6 ? 0.04 : -0.02, 0.0);
+            }
+        } else if (outside && phase >= Phase.DAWN && phase < Phase.DRAGON && burrow != null) {
             // el mundo despues: ceniza que cae despacio y alguna chispa violeta suelta
             for (int i = 0; i < 6; i++) {
                 double x = p.getX() + R.nextGaussian() * 9, y = p.getY() + R.nextDouble() * 8, z = p.getZ() + R.nextGaussian() * 9;
@@ -378,7 +408,11 @@ public final class FxDirector {
             case Phase.STORM, Phase.GIRL, Phase.STORM2 -> new float[]{0.24F, 0.09F, 0.33F};
             case Phase.AFTER -> new float[]{0.33F, 0.31F, 0.37F};
             case Phase.DAWN, Phase.RUINS, Phase.DONE, Phase.TRAIL, Phase.ESCORT, Phase.TOWER, Phase.END2, Phase.ROAD, Phase.HEART, Phase.COAST, Phase.FARO, Phase.END3,
-                Phase.MESA, Phase.ALZA, Phase.END4, Phase.POD, Phase.COUNCIL, Phase.NEST, Phase.END5 -> new float[]{0.43F, 0.40F, 0.42F};
+                Phase.MESA, Phase.ALZA, Phase.END4, Phase.POD, Phase.COUNCIL, Phase.NEST, Phase.END5, Phase.FALL, Phase.SPHERES
+                -> new float[]{0.43F, 0.40F, 0.42F};
+            case Phase.NORTH6 -> new float[]{0.58F, 0.47F, 0.30F}; // ceniza dorada: la estela cayo cerca
+            case Phase.REVEAL, Phase.RAGE, Phase.DUEL -> new float[]{0.52F, 0.26F, 0.10F}; // el cielo arde
+            case Phase.DRAGON -> new float[]{0.06F, 0.13F, 0.18F}; // noche de mar
             default -> new float[]{0.55F, 0.42F, 0.58F};
         };
     }
@@ -402,7 +436,9 @@ public final class FxDirector {
             return;
         }
         // en la cinematica la niebla se abre: el faro, la sima y el cielo tienen que verse enteros
-        float far = Cinematic.active ? 170.0F : Phase.storming(phase) ? 7.0F : phase == Phase.AFTER ? 22.0F : phase >= Phase.DAWN ? 40.0F : 48.0F;
+        // en el final hay que ver al abuelo volando y a Nacar entero: la niebla se abre
+        float far = Cinematic.active ? 170.0F : phase >= Phase.REVEAL && phase <= Phase.DRAGON ? 72.0F
+            : Phase.storming(phase) ? 7.0F : phase == Phase.AFTER ? 22.0F : phase >= Phase.DAWN ? 40.0F : 48.0F;
         e.setNearPlaneDistance(Mth.lerp(k, e.getNearPlaneDistance(), -2.0F));
         e.setFarPlaneDistance(Mth.lerp(k, e.getFarPlaneDistance(), far));
         e.setCanceled(true);

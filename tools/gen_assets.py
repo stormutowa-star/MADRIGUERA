@@ -1558,6 +1558,206 @@ def gigante():
     L.img.save(path('textures', 'entity', 'gigante_brillo.png'))
 
 
+# ====================================================================== capitulo final
+
+SSJ_BASE, SSJ_DARK, SSJ_CREAM, SSJ_HAIR = (240, 206, 104), (212, 166, 62), (255, 240, 196), (255, 232, 158)
+
+
+def fur_bands(P, root, mid, tip, u=40, v=40):
+    """Las tres franjas del pelaje erizado (NutriaModel.fur): raiz (v), medio (v+8) y punta (v+16), 24 de ancho."""
+    for i, c in enumerate((root, mid, tip)):
+        P.fill((u * S, (v + 8 * i) * S, 24 * S, 8 * S), lambda lx, ly, px, py, c=c: c)
+
+
+def bigotes_humano():
+    """La forma real del abuelo (BigotesModel, UV 64x64): nutria humanoide de pelo dorado, pecho crema, garras oscuras,
+    la bufanda verde rota y los ojos cian sin pupila (capa que brilla aparte)."""
+    P = Painter(11)
+    L = Painter(12)
+    base, dark, cream = SSJ_BASE, SSJ_DARK, SSJ_CREAM
+
+    def side(lx, ly, *_):
+        return mix(base, dark, 0.15 + 0.25 * ly)
+
+    def chest(lx, ly, *_):
+        # pecho y vientre claros, con el surco de los pectorales y las costillas marcadas por el pelo
+        c = mix(base, cream, 0.55 if ly < 0.55 else 0.4)
+        if 0.47 < lx < 0.53 and ly < 0.5:
+            c = mul(c, 0.85)
+        if 0.3 < ly < 0.34 and (lx < 0.45 or lx > 0.55):
+            c = mul(c, 0.9)
+        return c
+    P.box(0, 0, 8, 12, 4, {'top': lambda *_: base, 'bottom': lambda *_: dark, 'side_a': side, 'side_b': side,
+                           'front': chest, 'back': lambda lx, ly, *_: mix(dark, base, 0.4 + 0.3 * abs(lx - 0.5))})
+
+    def head_front(lx, ly, px, py):
+        w, h = 6 * S, 5 * S
+        for ex in (1.45, 4.55):
+            cx, cy = ex * S, 1.9 * S
+            dd = math.hypot(px + 0.5 - cx, py + 0.5 - cy)
+            inward = (px + 0.5 - cx) * (1 if ex < 3 else -1)
+            if dd < 3.4:
+                lid = cy - 0.5 * S + inward * 0.35  # ceno de furia hacia la nariz
+                if py + 0.5 < lid:
+                    return mul(dark, 0.7) + (255,) if py + 0.5 > lid - 1.8 else base + (255,)
+                if dd < 2.8:
+                    return mix((0, 255, 255), (0, 110, 130), dd / 2.8 * 0.6) + (255,)
+                return mul(dark, 0.7) + (255,)
+            if cy - 4.6 < py + 0.5 < cy - 3.0 and abs(px + 0.5 - cx) < 3.4:
+                return SSJ_HAIR + (255,)  # cejas doradas
+        return cream if ly > 0.65 else base
+    P.box(24, 0, 6, 5, 5, {'top': lambda lx, ly, *_: mix(dark, base, min(1, abs(lx - 0.5) * 2.2)), 'bottom': lambda *_: cream,
+                           'side_a': lambda lx, ly, *_: base if ly < 0.6 else cream, 'side_b': lambda lx, ly, *_: base if ly < 0.6 else cream,
+                           'front': head_front, 'back': lambda *_: base})
+    muzzle = mix(base, cream, 0.75)
+    P.box(46, 0, 4, 3, 3, {'top': lambda *_: mix(base, cream, 0.35), 'bottom': lambda *_: cream,
+                           'all': lambda lx, ly, px, py: mul(base, 0.6) if px % 4 == 1 and py % 4 == 2 and ly > 0.3 else muzzle})
+    P.box(46, 6, 2, 1, 1, {'all': lambda *_: (38, 26, 22)})
+    P.box(52, 6, 3, 1, 2.5, {'top': lambda *_: (150, 72, 72), 'all': lambda *_: cream})
+    P.box(24, 10, 1.5, 1.2, 1, {'all': lambda *_: base, 'front': lambda *_: mul(dark, 0.8)})
+
+    def arm(lx, ly, *_):
+        if ly > 0.86:
+            return mix((70, 52, 40), (40, 30, 24), (ly - 0.86) * 6)  # zarpas oscuras
+        return mix(base, dark, 0.1 + 0.2 * ly)
+    P.box(0, 16, 4, 12, 4, {'all': arm, 'top': lambda *_: base, 'bottom': lambda *_: (60, 44, 34)})
+
+    def leg(lx, ly, *_):
+        return mix((70, 52, 40), (40, 30, 24), 0.5) if ly > 0.88 else mix(base, dark, 0.15 + 0.25 * ly)
+    P.box(16, 16, 4, 12, 4, {'all': leg, 'top': lambda *_: base, 'bottom': lambda *_: (60, 44, 34)})
+    sc1, sc2 = (62, 118, 72), (214, 204, 172)
+
+    def knit(lx, ly, px, py):
+        c = sc1 if (py // 6) % 2 == 0 else sc2
+        if (px + (py // 2)) % 4 == 0:
+            c = mul(c, 0.85)
+        if (px * 7 + py * 3) % 23 == 0:
+            return (0, 0, 0, 0)  # rota: agujeros
+        return c
+    P.box(32, 16, 6, 2, 5, {'all': knit}, fur=False)
+    P.box(54, 16, 2, 5, 1, {'all': lambda lx, ly, px, py: (0, 0, 0, 0) if ly > 0.8 and px % 3 == 0 else knit(lx, ly, px, py)}, fur=False)
+
+    def tail_fn(k0, k1):
+        return {'all': lambda lx, ly, *_: mix(base, dark, k0 + (k1 - k0) * lx), 'bottom': lambda *_: mix(base, cream, 0.3)}
+    P.box(0, 32, 3, 3, 6, tail_fn(0.1, 0.35))
+    P.box(18, 32, 2.5, 2.5, 6, tail_fn(0.35, 0.6))
+    P.box(36, 32, 2, 2, 5, tail_fn(0.6, 0.85))
+    P.fill((0, 44 * S, 10 * S, S), lambda *_: (255, 246, 214, 255), fur=False)  # bigotes
+    fur_bands(P, mix(base, SSJ_HAIR, 0.35), SSJ_HAIR, mix(SSJ_HAIR, (255, 250, 228), 0.75))
+    P.img.save(path('textures', 'entity', 'bigotes_humano.png'))
+
+    # capa que brilla: solo los ojos (cian de DMZ, mas claro en el centro)
+    def eyes_glow(lx, ly, px, py):
+        for ex in (1.45, 4.55):
+            cx, cy = ex * S, 1.9 * S
+            dd = math.hypot(px + 0.5 - cx, py + 0.5 - cy)
+            inward = (px + 0.5 - cx) * (1 if ex < 3 else -1)
+            if dd < 2.8 and py + 0.5 >= cy - 0.5 * S + inward * 0.35:
+                return mix((200, 255, 255), (0, 200, 220), dd / 2.8) + (255,)
+        return (0, 0, 0, 0)
+    L.box(24, 0, 6, 5, 5, {'front': eyes_glow}, fur=False)
+    L.img.save(path('textures', 'entity', 'bigotes_humano_brillo.png'))
+
+
+def nacar():
+    """Nacar, el dragon de las mareas (KiFx.nacarLayer, UV 128x128): escamas de nacar con brillo de arcoiris, aletas de agua,
+    crin de espuma, cuernos de coral, bigotes de perla y ojos turquesa que brillan (capa aparte)."""
+    G = GPainter(128)
+    L = GPainter(128, shade=False)
+
+    def scales(lx, ly, gx, gy, belly=False):
+        # escamas en media luna, con el color que cambia segun se mira (nacar): perla, rosa, turquesa y oro
+        sx, sy = gx % 10, gy % 8
+        off = 5 if (gy // 8) % 2 else 0
+        sx = (gx + off) % 10
+        edge = math.hypot(sx - 5, sy - 1) > 5.2
+        n = fbm(gx / 18.0, gy / 18.0, 71)
+        c = mix((238, 234, 228), (244, 206, 222), max(0.0, n - 0.4) * 2)
+        c = mix(c, (170, 232, 226), max(0.0, fbm(gx / 25.0, gy / 25.0, 72) - 0.45) * 2)
+        c = mix(c, (244, 228, 184), max(0.0, fbm(gx / 31.0, gy / 31.0, 73) - 0.55) * 2)
+        if belly:
+            c = mix(c, (255, 250, 240), 0.5)
+        return mul(c, 0.82) if edge else c
+    G.box(0, 0, 16, 16, 16, {'all': scales, 'bottom': lambda lx, ly, gx, gy: scales(lx, ly, gx, gy, True)})
+
+    def fin(lx, ly, gx, gy):
+        c = mix((96, 200, 196), (220, 250, 248), ly)
+        return mul(c, 0.85) if gx % 4 == 0 else c  # radios de la aleta
+    G.box(0, 32, 1, 16, 12, {'all': fin})
+    G.box(0, 64, 14, 12, 18, {'all': scales, 'top': lambda lx, ly, gx, gy: mul(scales(lx, ly, gx, gy), 0.9),
+                              'bottom': lambda lx, ly, gx, gy: scales(lx, ly, gx, gy, True)})
+
+    def snout_front(lx, ly, gx, gy):
+        for nx in (0.3, 0.7):
+            if math.hypot(lx - nx, (ly - 0.35) * 1.3) < 0.08:
+                return (60, 90, 96)  # orificios
+        return scales(lx, ly, gx, gy)
+    G.box(64, 64, 10, 8, 16, {'all': scales, 'front': snout_front, 'bottom': lambda lx, ly, gx, gy: scales(lx, ly, gx, gy, True)})
+    G.box(64, 88, 9, 3, 15, {'all': lambda lx, ly, gx, gy: scales(lx, ly, gx, gy, True), 'top': lambda *_: (150, 70, 90)})
+    G.box(0, 96, 3, 3, 14, {'all': lambda lx, ly, gx, gy: mix((240, 130, 110), (255, 205, 170), lx)})  # coral
+    G.box(40, 96, 1, 1, 24, {'all': lambda lx, ly, gx, gy: mix((240, 250, 248), (150, 225, 220), lx)})
+    G.box(100, 0, 3, 2, 1, {'all': lambda *_: (20, 70, 80)})
+    # la crin de espuma (NutriaModel.fur en (40,40): raiz turquesa, espuma, punta blanca)
+    for i, c in enumerate(((150, 220, 214), (222, 248, 246), (255, 255, 255))):
+        G.box(40, 40 + 8 * i, 6, 2, 6, {'all': lambda *a, c=c: c})
+        for py in range((40 + 8 * i) * S, (48 + 8 * i) * S):
+            for px in range(40 * S, 64 * S):
+                G.px[px, py] = c + (255,)
+    G.img.save(path('textures', 'entity', 'nacar.png'))
+    L.box(100, 0, 3, 2, 1, {'all': lambda lx, ly, *_: mix((230, 255, 255), (40, 230, 220), math.hypot(lx - 0.5, ly - 0.5) * 1.6) + (255,)})
+    L.img.save(path('textures', 'entity', 'nacar_brillo.png'))
+
+
+def rage_textures():
+    """Tu super saiyajin furia (RageLayer): el pelo dorado (franjas del pelaje erizado) y los ojos en blanco que brillan."""
+    P = Painter(21)
+    fur_bands(P, (236, 190, 64), (255, 224, 116), (255, 247, 205))
+    P.img.save(path('textures', 'entity', 'pelo_ssj.png'))
+    E = Image.new('RGBA', (64 * S, 64 * S), (0, 0, 0, 0))
+    px = E.load()
+    # la cara de delante de la lamina (0..8 x 0..8): los ojos de las skins normales estan en la fila 4, columnas 1-2 y 5-6
+    for y in range(8 * S):
+        for x in range(8 * S):
+            ux, uy = (x + 0.5) / S, (y + 0.5) / S
+            inside = 4.0 <= uy < 5.0 and (1.0 <= ux < 3.0 or 5.0 <= ux < 7.0)
+            if inside:
+                px[x, y] = (255, 255, 255, 255)
+            else:
+                d = min(abs(uy - 4.5) - 0.5, 1.0)
+                near = 3.6 <= uy < 5.4 and (0.6 <= ux < 3.4 or 4.6 <= ux < 7.4)
+                if near:
+                    px[x, y] = (70, 70, 60, 255)  # halo (la capa eyes suma la luz)
+    E.save(path('textures', 'entity', 'ojos_furia.png'))
+
+
+def items_final():
+    """El ki en la mano y las tres esferas de Nacar (perla con estrellas turquesa: una, dos y tres)."""
+    def ki(x, y, rng):
+        d = math.hypot(x - 7.5, y - 7.5)
+        if d > 7.2:
+            return None
+        k = d / 7.2
+        return mix((255, 255, 255), (60, 150, 255), k ** 1.3) + (int(255 * (1 - k ** 3)),)
+    tex16(ki, 'ki', folder='item')
+    stars = {1: [(7.5, 7.5)], 2: [(5.5, 6.5), (9.5, 9.0)], 3: [(7.5, 5.0), (5.0, 9.5), (10.0, 9.5)]}
+    for n, pts in stars.items():
+        def orb(x, y, rng, pts=pts):
+            d = math.hypot(x - 7.5, y - 7.5)
+            if d > 7.0:
+                return None
+            for sx, sy in pts:
+                if abs(x - sx) + abs(y - sy) <= 1.2:
+                    return (20, 200, 190)  # estrella turquesa
+            c = mix((255, 252, 246), (214, 222, 236), d / 7.0)
+            c = mix(c, (246, 214, 230), max(0.0, 0.5 - abs(x - y) / 16.0))  # reflejo de nacar
+            if math.hypot(x - 5.0, y - 4.5) < 1.6:
+                c = (255, 255, 255)
+            return c
+        tex16(orb, 'esfera_' + str(n), folder='item')
+    for name in ['ki', 'esfera_1', 'esfera_2', 'esfera_3']:
+        wjson({'parent': 'item/generated', 'textures': {'layer0': 'madriguera:item/' + name}}, 'models', 'item', name + '.json')
+
+
 def dmz():
     """Copia los recursos originales de DragonMineZ (tools/dmz, de su GitHub): sonidos del ki, aura y su shader."""
     import shutil
@@ -1620,6 +1820,12 @@ def lang_and_sounds():
         'item.madriguera.sopa_almejas': 'Sopa de almejas',
         'entity.madriguera.nutria': 'Nutria',
         'entity.madriguera.asiento': 'Asiento',
+        'entity.madriguera.bigotes': 'Bigotes',
+        'entity.madriguera.rafaga_ki': 'Ráfaga de ki',
+        'item.madriguera.ki': 'Ki',
+        'item.madriguera.esfera_1': 'Esfera de Nácar (una estrella)',
+        'item.madriguera.esfera_2': 'Esfera de Nácar (dos estrellas)',
+        'item.madriguera.esfera_3': 'Esfera de Nácar (tres estrellas)',
     }
     sj = {}
     for ev, (files, sub, att) in SOUNDS.items():
@@ -1644,6 +1850,10 @@ if __name__ == '__main__':
     iker()
     anselmo()
     gigante()
+    bigotes_humano()
+    nacar()
+    rage_textures()
+    items_final()
     dmz()
     blocks()
     models()

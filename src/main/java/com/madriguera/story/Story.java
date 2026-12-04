@@ -5,6 +5,7 @@ import com.madriguera.Reg;
 import com.madriguera.block.FaroLampBlock;
 import com.madriguera.block.RoundDoorBlock;
 import com.madriguera.entity.AnselmoEntity;
+import com.madriguera.entity.BigotesEntity;
 import com.madriguera.entity.IkerEntity;
 import com.madriguera.entity.MuchachaEntity;
 import com.madriguera.entity.NutriaEntity;
@@ -62,6 +63,7 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.RegisterCommandsEvent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.EntityJoinLevelEvent;
+import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.event.server.ServerStoppedEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -85,9 +87,29 @@ public final class Story {
     private static final int F_NONE = 0, F_SWING = 1, F_LOG = 2, F_STIR = 3, F_KNEAD = 4, F_OVEN_ON = 5, F_OVEN_OFF = 6, F_SOUP = 7,
         F_BREAD = 8, F_BLANKET = 9, F_LIE = 10, F_HOLD = 11, F_DRAW = 12, F_MAP = 13, F_LETIN = 14, F_LAP = 15, F_HUG = 16, F_SCARF = 17;
     /** Bits de BurrowData.signs del capitulo 5: la madriguera ya tiene su agujero, ya se ha visto, Ruma ha muerto. */
-    private static final int NEST_READY = 32, NEST_SEEN = 64, RUMA_DEAD = 128;
+    static final int NEST_READY = 32, NEST_SEEN = 64, RUMA_DEAD = 128;
 
     private Story() {
+    }
+
+    /**
+     * Nutrias que ya no existen para la historia, por rol (no por UUID: una entidad guardada en su chunk vuelve al cargarlo):
+     * el abuelo en forma de nutria desde el capitulo 5 (en el final es BigotesEntity); Pipo, desde que se lo lleva hasta que
+     * reaparece dormido en el crater (capitulo final).
+     */
+    static boolean gone(BurrowData d, int role) {
+        return role == Burrow.ELDER && d.phase >= Phase.POD || role == Burrow.KID && d.phase >= Phase.POD && d.phase < Phase.NORTH6;
+    }
+
+    /** Lo que hace una nutria de la madriguera fuera de sus tareas: estar en su sitio, o (Pipo, buscando las esferas) seguirte. */
+    private static void otterBehaviour(BurrowData d, int e) {
+        if (W.role[e] == Burrow.KID && Finale.kidFollows(d.phase)) {
+            W.remove(e, StoryEcs.HOME);
+            W.add(e, StoryEcs.FOLLOW);
+        } else {
+            W.remove(e, StoryEcs.FOLLOW);
+            W.setHome(e, homeOf(d, W.role[e]));
+        }
     }
 
     // ================================================================== eventos
@@ -149,7 +171,11 @@ public final class Story {
             }
             Net.state(p, d);
             if (d.asking) {
-                Net.fx(p, Script.FX_LOVE - Script.FX_BASE); // salio a mitad de la confesion: la ventana vuelve a salir
+                // salio a mitad de la confesion o del deseo: la ventana vuelve a salir
+                Net.fx(p, (d.phase == Phase.DRAGON ? Script.FX_WISH : Script.FX_LOVE) - Script.FX_BASE);
+            }
+            if (d.built()) {
+                Finale.onLogin(p, d);
             }
             if (d.phase == Phase.ALZA && d.t < Cine.LEN && d.faroY != Integer.MIN_VALUE && d.simaY != Integer.MIN_VALUE) {
                 Net.cine(p, Coast.faro(d), Coast.simaXZ(Coast.faro(d)).atY(d.simaY), d.t); // entro a mitad de la cinematica
@@ -164,13 +190,19 @@ public final class Story {
     @SubscribeEvent
     public static void onJoin(EntityJoinLevelEvent e) {
         Entity en = e.getEntity();
-        if (!(en instanceof NutriaEntity || en instanceof MuchachaEntity || en instanceof IkerEntity || en instanceof AnselmoEntity)
-            || !(e.getLevel() instanceof ServerLevel sl) || sl.dimension() != Level.OVERWORLD) {
+        if (!(en instanceof NutriaEntity || en instanceof MuchachaEntity || en instanceof IkerEntity || en instanceof AnselmoEntity
+            || en instanceof BigotesEntity) || !(e.getLevel() instanceof ServerLevel sl) || sl.dimension() != Level.OVERWORLD) {
             return;
         }
         BurrowData d = BurrowData.get(sl);
         UUID u = en.getUUID();
-        boolean gone = d.phase >= Phase.POD && en instanceof NutriaEntity n && (n.role() == Burrow.ELDER || n.role() == Burrow.KID);
+        if (en instanceof BigotesEntity) {
+            if (!u.equals(d.boss)) {
+                e.setCanceled(true); // nunca dos abuelos
+            }
+            return;
+        }
+        boolean gone = en instanceof NutriaEntity n && gone(d, n.role());
         if (d.built() && (gone || !u.equals(d.girl) && !u.equals(d.iker) && !u.equals(d.anselmo) && !u.equals(d.pardo) && !Arrays.asList(d.otters).contains(u))) {
             e.setCanceled(true);
         }
@@ -185,6 +217,24 @@ public final class Story {
         roofC = null;
         cineP = null;
         streakT = -1;
+        Duel.reset();
+        Finale.dragonAt = null;
+    }
+
+    /**
+     * Desde que el abuelo rompe el mundo hasta que cae, nadie se muere: la ira te levanta (Duel.onPlayerDown).
+     * Asi no hay respawn en la otra punta del mundo a mitad del combate.
+     */
+    @SubscribeEvent
+    public static void onDeath(LivingDeathEvent e) {
+        if (!(e.getEntity() instanceof ServerPlayer p) || !(p.level() instanceof ServerLevel sl) || sl.dimension() != Level.OVERWORLD) {
+            return;
+        }
+        BurrowData d = BurrowData.get(sl);
+        if (d.built() && (d.rage || d.phase >= Phase.REVEAL && d.phase <= Phase.FALL)) {
+            e.setCanceled(true);
+            Duel.onPlayerDown(sl, d, p);
+        }
     }
 
     @SubscribeEvent
@@ -203,7 +253,9 @@ public final class Story {
             // sin permisos: lo ejecuta la ventana de la confesion de Nerea
             .then(Commands.literal("corazon")
                 .then(Commands.literal("si").executes(c -> cmdLove(c, Script.LOVED)))
-                .then(Commands.literal("no").executes(c -> cmdLove(c, Script.FRIENDS)))));
+                .then(Commands.literal("no").executes(c -> cmdLove(c, Script.FRIENDS))))
+            // sin permisos: lo ejecuta la ventana del deseo (WishScreen)
+            .then(Commands.literal("deseo").executes(Story::cmdWish)));
     }
 
     private static int cmdHere(CommandContext<CommandSourceStack> c) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
@@ -244,9 +296,18 @@ public final class Story {
         d.choice = Script.ANY;
         d.deciding = false;
         d.ravage = -1;
+        if (d.rage) {
+            for (ServerPlayer p : ow.players()) {
+                Finale.stripRage(p);
+            }
+        }
+        if (d.boss != null && ow.getEntity(d.boss) instanceof BigotesEntity b) {
+            b.discard();
+        }
         resetChapter2(d);
         d.setDirty();
         W.clear();
+        Duel.reset();
         ow.setWeatherParameters(6000, 0, false, false);
         syncAll(ow, d);
         c.getSource().sendSuccess(() -> Component.literal("Historia reiniciada (los bloques construidos y el terreno arrasado se quedan)."), false);
@@ -273,6 +334,10 @@ public final class Story {
         d.asking = false;
         if (n > Phase.HEART && d.love == 0) {
             d.love = Script.LOVED;
+        }
+        if (n >= Phase.NORTH6 && c.getSource().getPlayer() != null) {
+            jumpFinal(ow, d, c.getSource().getPlayer(), n);
+            return 1;
         }
         if (n >= Phase.POD && c.getSource().getPlayer() != null) {
             jumpChapter5(ow, d, c.getSource().getPlayer(), n);
@@ -315,7 +380,7 @@ public final class Story {
      * madriguera (con su agujero y Ruma; en la 26, Ruma ya se ha ido). Nerea y Anselmo, siempre con vosotros.
      */
     private static void jumpChapter5(ServerLevel sl, BurrowData d, ServerPlayer p, int n) {
-        emptyBurrow(sl, d);
+        emptyBurrow(sl, d, true);
         d.follow = false;
         Burrow b = d.burrow;
         BlockPos to;
@@ -362,8 +427,79 @@ public final class Story {
         }
     }
 
+    /**
+     * /madriguera fase 27..34: el capitulo final desde cualquier punto, dando por hecho lo de antes (Ruma muerta, el abuelo y
+     * Pipo fuera de la madriguera, la torre en ruinas, los cuatro caidos, el abuelo vencido...). Te deja donde empieza la escena.
+     */
+    private static void jumpFinal(ServerLevel sl, BurrowData d, ServerPlayer p, int n) {
+        emptyBurrow(sl, d, false);
+        d.follow = false;
+        d.asking = false;
+        d.restored = n >= Phase.EPILOGUE;
+        if (d.restored) {
+            d.signs &= ~RUMA_DEAD;
+        } else {
+            d.signs |= RUMA_DEAD;
+        }
+        if (d.rage && n != Phase.DUEL) {
+            Finale.rageOff(sl, d);
+        }
+        if (n <= Phase.REVEAL) {
+            Arrays.fill(d.deadAt, null); // los cuatro siguen vivos: la escena los vera caer
+        }
+        d.phase = n; // antes de levantar nada: quien puede existir depende de la fase (gone)
+        Burrow b = d.burrow;
+        BlockPos to;
+        float yaw = 180.0F; // mirando al norte, hacia la torre
+        if (n == Phase.NORTH6) {
+            BlockPos h = b.at(6, 0, 0);
+            sl.getChunk(h.getX() >> 4, h.getZ() >> 4);
+            prepareNest(sl, d);
+            to = b.outside(0);
+        } else if (n == Phase.EPILOGUE) {
+            to = b.at(5, 0, 0); // EPILOGUE_SET os pone a todos en su sitio
+        } else {
+            BlockPos xz = North.towerXZ(b);
+            sl.getChunk(xz.getX() >> 4, xz.getZ() >> 4);
+            Finale.prepareRuins(sl, d);
+            BlockPos a = Finale.arena(d);
+            sl.getChunk(a.getX() >> 4, a.getZ() >> 4);
+            to = surface(sl, a.offset(0, 0, n == Phase.REVEAL ? 10 : 6));
+            if (n >= Phase.RAGE) {
+                Finale.fourFallen(sl, d);
+            }
+            if (n >= Phase.SPHERES && d.boss != null) {
+                if (sl.getEntity(d.boss) instanceof BigotesEntity old) {
+                    old.discard();
+                }
+                d.boss = null;
+            }
+            d.girlHome = a.offset(-2, 0, 9);
+            d.anselmoHome = a.offset(2, 0, 9);
+        }
+        sl.getChunk(to.getX() >> 4, to.getZ() >> 4);
+        p.stopRiding();
+        p.teleportTo(sl, to.getX() + 0.5, to.getY(), to.getZ() + 0.5, yaw, 0.0F);
+        setPhase(sl, d, n);
+        if (n <= Phase.REVEAL) {
+            BlockPos g = n == Phase.NORTH6 ? surface(sl, to.relative(b.right(), 2)) : d.girlHome;
+            BlockPos an = n == Phase.NORTH6 ? surface(sl, to.relative(b.right(), -2)) : d.anselmoHome;
+            placeActor(sl, d, Burrow.GIRL, Vec3.atBottomCenterOf(g));
+            placeActor(sl, d, Burrow.ANSELMO, Vec3.atBottomCenterOf(an));
+        }
+        if (n == Phase.SPHERES || n == Phase.DRAGON) {
+            placeActor(sl, d, Burrow.KID, Vec3.atBottomCenterOf(surface(sl, to.relative(b.right(), 1))));
+        }
+        if (n == Phase.DUEL) {
+            Finale.act(sl, d, Script.RAGE_ON);
+            Finale.ensureBoss(sl, d, Vec3.atBottomCenterOf(Finale.arena(d)).add(0.0, 6.0, -7.0), BigotesEntity.TRUE);
+        } else if (n == Phase.SPHERES) {
+            Finale.act(sl, d, Script.SPHERES_OUT);
+        }
+    }
+
     /** Pone a un actor de la historia en 'at' (lo crea si no esta): para saltar de fase con /madriguera fase. */
-    private static void placeActor(ServerLevel sl, BurrowData d, int role, Vec3 at) {
+    static void placeActor(ServerLevel sl, BurrowData d, int role, Vec3 at) {
         int e = W.actor(role);
         Entity m = e >= 0 ? sl.getEntity(W.uuid[e]) : null;
         if (m == null) {
@@ -410,6 +546,21 @@ public final class Story {
         return 1;
     }
 
+    private static int cmdWish(CommandContext<CommandSourceStack> c) {
+        ServerLevel ow = c.getSource().getServer().overworld();
+        BurrowData d = BurrowData.get(ow);
+        if (!d.built() || d.phase != Phase.DRAGON || !d.asking) {
+            c.getSource().sendFailure(Component.literal("Ahora mismo no hay nada que pedir."));
+            return 0;
+        }
+        d.asking = false;
+        d.setDirty();
+        for (ServerPlayer p : ow.players()) {
+            p.sendSystemMessage(Component.literal("Pides tu deseo.").withStyle(ChatFormatting.DARK_GRAY, ChatFormatting.ITALIC));
+        }
+        return 1;
+    }
+
     private static int cmdLove(CommandContext<CommandSourceStack> c, int love) {
         ServerLevel ow = c.getSource().getServer().overworld();
         BurrowData d = BurrowData.get(ow);
@@ -429,7 +580,7 @@ public final class Story {
 
     // ================================================================== arranque
 
-    private static ServerPlayer firstPlayer(ServerLevel sl) {
+    static ServerPlayer firstPlayer(ServerLevel sl) {
         for (ServerPlayer p : sl.players()) {
             if (!p.isSpectator()) {
                 return p;
@@ -523,10 +674,14 @@ public final class Story {
         d.faroY = Integer.MIN_VALUE;
         d.simaY = Integer.MIN_VALUE;
         d.podY = Integer.MIN_VALUE;
+        d.boss = null;
+        d.rage = false;
+        d.restored = false;
+        java.util.Arrays.fill(d.deadAt, null);
     }
 
     /** Nerea, Iker, Anselmo y Lia: fuera de la madriguera, su sitio (o seguirte) lo guarda BurrowData. */
-    private static boolean human(int role) {
+    static boolean human(int role) {
         return role == Burrow.GIRL || role == Burrow.IKER || role == Burrow.ANSELMO || role == Burrow.PARDO;
     }
 
@@ -534,7 +689,7 @@ public final class Story {
      * Capitulo 2 en adelante: Nerea, Iker, Anselmo y Lia no tienen sitio fijo en la madriguera; su sitio (o seguirte) lo
      * guarda BurrowData. Con d.follow te sigue Nerea; desde el final del capitulo 4, tambien Anselmo.
      */
-    private static void chapter2Home(BurrowData d, int e) {
+    static void chapter2Home(BurrowData d, int e) {
         int role = W.role[e];
         boolean walker = role == Burrow.GIRL || role == Burrow.ANSELMO && d.phase >= Phase.END4;
         if (walker && d.follow) {
@@ -544,7 +699,7 @@ public final class Story {
         }
         W.remove(e, StoryEcs.FOLLOW);
         BlockPos h = role == Burrow.GIRL ? d.girlHome : role == Burrow.IKER ? d.ikerHome
-            : role == Burrow.PARDO ? (d.towerY != Integer.MIN_VALUE ? North.pardoHome(North.tower(d)) : null) : d.anselmoHome;
+            : role == Burrow.PARDO ? Finale.pardoHome(d) : d.anselmoHome;
         if (h != null) {
             W.setHome(e, h);
         } else {
@@ -567,17 +722,19 @@ public final class Story {
         if (d.phase == Phase.END4 && d.t > Script.SPIT_AT + 100 && d.podY == Integer.MIN_VALUE) {
             d.t = 1880; // partida guardada al final del capitulo 4 (antes de existir el 5): que empiece el capitulo 5
         }
-        if (d.phase >= Phase.POD) {
-            d.otters[Burrow.ELDER] = null;
-            d.otters[Burrow.KID] = null;
+        if (d.phase == Phase.END5 && d.t > Script.lastAt(Phase.END5, Script.TITLE_END5) + 200) {
+            d.t = Script.lastAt(Phase.END5, Script.TITLE_END5) + 20; // partida guardada al final del capitulo 5: que empiece el final
         }
         for (int role = 0; role < 3; role++) {
+            if (gone(d, role)) {
+                d.otters[role] = null;
+            }
             if (d.otters[role] == null) {
                 continue;
             }
             int e = W.spawnActor(role, d.otters[role]);
             if (d.phase >= Phase.INSIDE) {
-                W.setHome(e, homeOf(d, role));
+                otterBehaviour(d, e);
             } else if (d.phase == Phase.INVITE && d.guiding) {
                 W.route(e, guidePath(d.burrow, role), true, 20 * role);
             }
@@ -602,7 +759,7 @@ public final class Story {
         actorsLoaded = true;
     }
 
-    private static BlockPos homeOf(BurrowData d, int role) {
+    static BlockPos homeOf(BurrowData d, int role) {
         Burrow b = d.burrow;
         if (role == Burrow.GIRL && d.choice != Script.HELPED) {
             return b.at(-3 - b.steps(), 0, b.steps()); // fuera, llamando a la puerta
@@ -610,7 +767,7 @@ public final class Story {
         if (d.phase == Phase.RUINS) {
             return b.outsideSpot(role);
         }
-        return role == Burrow.KID && d.kidHidden ? b.hide() : b.home(role);
+        return role == Burrow.KID && d.kidHidden ? b.hide() : role == Burrow.KID ? Finale.pipoHome(d) : b.home(role);
     }
 
     /** Ruta fija por el centro del tunel: delante de la puerta, la puerta, el rellano, la puerta del salon, el pasillo central y su sitio. */
@@ -629,6 +786,9 @@ public final class Story {
         d.phase = phase;
         d.t = 0;
         d.setDirty();
+        if (phase == Phase.DUEL) {
+            Duel.reset(); // cada combate empieza limpio
+        }
         for (int e = 0; e < W.hi(); e++) {
             cancelChore(sl, e);
         }
@@ -637,7 +797,7 @@ public final class Story {
                 if (W.has(e, StoryEcs.ACTOR) && human(W.role[e]) && phase > Phase.RUINS) {
                     chapter2Home(d, e);
                 } else if (W.has(e, StoryEcs.ACTOR)) {
-                    W.setHome(e, homeOf(d, W.role[e]));
+                    otterBehaviour(d, e);
                     W.guide[e] = false;
                 }
             }
@@ -818,7 +978,7 @@ public final class Story {
             // ------------------------------------------------ capitulo 5
             case Script.TITLE_CH5 -> {
                 title(sl, "Capítulo 5 — El descubrimiento", "Lo que escondía el abuelo", ChatFormatting.GRAY);
-                emptyBurrow(sl, d); // esa misma noche el abuelo vuelve a la madriguera y se lleva a Pipo
+                emptyBurrow(sl, d, true); // esa misma noche el abuelo vuelve a la madriguera y se lleva a Pipo
             }
             case Script.TITLE_END5 -> title(sl, "La Madriguera — Capítulo 5", "Continuará...", ChatFormatting.GOLD);
             case Script.POD_SPIT -> {
@@ -1172,12 +1332,15 @@ public final class Story {
                 sl.addFreshEntity(note);
             }
             default -> {
+                if (act >= Script.TITLE_CH6) {
+                    Finale.act(sl, d, act); // el capitulo final
+                }
             }
         }
     }
 
     /** Mismo x/z, a ras de suelo (para que el salto de emergencia de una ruta nunca deje a nadie dentro de la tierra). */
-    private static BlockPos surface(ServerLevel sl, BlockPos p) {
+    static BlockPos surface(ServerLevel sl, BlockPos p) {
         return new BlockPos(p.getX(), sl.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, p.getX(), p.getZ()), p.getZ());
     }
 
@@ -1193,7 +1356,7 @@ public final class Story {
         return s;
     }
 
-    private static Entity girl(ServerLevel sl) {
+    static Entity girl(ServerLevel sl) {
         int g = W.actor(Burrow.GIRL);
         return g >= 0 ? sl.getEntity(W.uuid[g]) : null;
     }
@@ -1255,6 +1418,9 @@ public final class Story {
         Burrow b = d.burrow;
         if (d.phase >= Phase.POD && sl.getGameTime() % 20 == 0) {
             rumaSystem(sl, d);
+        }
+        if (d.phase >= Phase.RAGE && sl.getGameTime() % 20 == 0) {
+            Finale.rageSystem(sl, d);
         }
         if (d.phase == Phase.OMEN) {
             BlockPos mouth = b.outside(0);
@@ -1344,6 +1510,15 @@ public final class Story {
             podTrigger(sl, d);
         } else if (d.phase == Phase.COUNCIL) {
             councilTrigger(sl, d);
+        } else if (d.phase == Phase.NORTH6) {
+            Finale.northTrigger(sl, d);
+            Finale.sceneSystem(sl, d);
+        } else if (d.phase == Phase.REVEAL || d.phase == Phase.RAGE || d.phase == Phase.FALL) {
+            Finale.sceneSystem(sl, d);
+        } else if (d.phase == Phase.DUEL) {
+            Duel.tick(sl, d);
+        } else if (d.phase == Phase.SPHERES) {
+            Finale.spheresTrigger(sl, d);
         } else if (d.phase == Phase.END4 && d.simaY != Integer.MIN_VALUE && d.faroY != Integer.MIN_VALUE) {
             spitTrigger(sl, d);
             if (d.phase != Phase.END4) {
@@ -1461,9 +1636,11 @@ public final class Story {
         if (role == Burrow.KID && m instanceof NutriaEntity n) {
             // la primera noche se duerme; despues de la Marea solo se esconde, con los ojos muy abiertos
             n.setLying(!d.kidHidden ? 0 : d.phase == Phase.STORM ? 2 : 1);
-        } else if (role == Burrow.GIRL && b.inHall(m.blockPosition()) && d.phase < Phase.DAWN) {
-            door(sl, b.door(), false);
-            door(sl, b.mouthInner(), false);
+        } else if (role == Burrow.GIRL && b.inHall(m.blockPosition()) && (d.phase < Phase.DAWN || d.phase == Phase.EPILOGUE)) {
+            if (d.phase < Phase.DAWN) {
+                door(sl, b.door(), false); // durante la Marea, en cuanto ella se sienta, se cierra todo
+                door(sl, b.mouthInner(), false);
+            }
             sit(sl, m, b.girlSeat());
         } else if ((role == Burrow.GIRL || role == Burrow.ANSELMO) && (d.phase == Phase.END3 || d.phase == Phase.MESA)
             && d.faroY != Integer.MIN_VALUE) {
@@ -1473,7 +1650,9 @@ public final class Story {
             if (m.blockPosition().closerThan(stool, 2.5)) {
                 sit(sl, m, stool);
             }
-        } else if ((role == Burrow.GIRL || role == Burrow.IKER) && d.phase >= Phase.TOWER && d.towerY != Integer.MIN_VALUE) {
+        } else if (role == Burrow.ANSELMO && d.phase == Phase.EPILOGUE && m.blockPosition().closerThan(b.at(9, -3, 0), 2.5)) {
+            sit(sl, m, b.at(9, -3, 0)); // el sillon de al lado del fuego
+        } else if ((role == Burrow.GIRL || role == Burrow.IKER) && d.phase >= Phase.TOWER && d.phase < Phase.NORTH6 && d.towerY != Integer.MIN_VALUE) {
             BlockPos c = North.tower(d);
             BlockPos stool = role == Burrow.GIRL ? North.girlStool(c) : North.ikerStool(c);
             if (m.blockPosition().closerThan(stool, 2.5)) {
@@ -1659,8 +1838,8 @@ public final class Story {
      * La noche del capitulo 4 el abuelo vuelve a la madriguera y se lleva a Pipo: los dos dejan de existir para la historia
      * (si sus entidades estan en un chunk sin cargar, onJoin las cancela al cargarlo). Ruma se queda. Se puede llamar varias veces.
      */
-    private static void emptyBurrow(ServerLevel sl, BurrowData d) {
-        for (int role : new int[]{Burrow.ELDER, Burrow.KID}) {
+    static void emptyBurrow(ServerLevel sl, BurrowData d, boolean kidToo) {
+        for (int role : kidToo ? new int[]{Burrow.ELDER, Burrow.KID} : new int[]{Burrow.ELDER}) {
             if (d.otters[role] != null && sl.getEntity(d.otters[role]) instanceof Entity en) {
                 en.stopRiding();
                 en.discard();
@@ -1694,7 +1873,7 @@ public final class Story {
     }
 
     /** La torre del norte (si no existia), con Iker junto a su taburete y Lia junto al fuego. */
-    private static void ensureTowerFolk(ServerLevel sl, BurrowData d) {
+    static void ensureTowerFolk(ServerLevel sl, BurrowData d) {
         if (d.towerY == Integer.MIN_VALUE) {
             d.towerY = North.surfaceY(sl, North.towerXZ(d.burrow));
             North.buildTower(sl, North.tower(d));
@@ -1714,7 +1893,7 @@ public final class Story {
      * La madriguera vacia (una vez): el fuego apagado y frio, las dos puertas abiertas de par en par, las mantas de Pipo
      * revueltas y, en el techo del salon, el agujero redondo y de bordes quemados por donde salio volando el abuelo.
      */
-    private static void prepareNest(ServerLevel sl, BurrowData d) {
+    static void prepareNest(ServerLevel sl, BurrowData d) {
         if ((d.signs & NEST_READY) != 0) {
             return;
         }
@@ -1755,7 +1934,7 @@ public final class Story {
     }
 
     /** Tras cambiar d.girlHome / d.anselmoHome: que dejen de seguirte y vayan andando a su sitio nuevo. */
-    private static void homesHere(ServerLevel sl, BurrowData d) {
+    static void homesHere(ServerLevel sl, BurrowData d) {
         for (int e = 0; e < W.hi(); e++) {
             if (W.has(e, StoryEcs.ACTOR) && (W.role[e] == Burrow.GIRL || W.role[e] == Burrow.ANSELMO)) {
                 cancelChore(sl, e);
@@ -1769,7 +1948,7 @@ public final class Story {
     }
 
     /** La bufanda que Ruma estaba tejiendo para ti (capitulo 1: «Será roja. O lo que salga.»). */
-    private static ItemStack scarf() {
+    static ItemStack scarf() {
         ItemStack s = new ItemStack(Items.RED_WOOL);
         s.set(DataComponents.CUSTOM_NAME, Component.literal("Bufanda de Ruma (sin acabar)").withStyle(ChatFormatting.RED));
         Style ink = Style.EMPTY.withColor(ChatFormatting.GRAY).withItalic(true);
@@ -1879,23 +2058,29 @@ public final class Story {
     private static void rumaSystem(ServerLevel sl, BurrowData d) {
         // desde el capitulo 5 el abuelo y Pipo no existen: se borran por rol (no por UUID, que podia volver a quedar apuntado)
         // y tambien cualquier nutria que la historia no conozca
-        if (d.otters[Burrow.ELDER] != null || d.otters[Burrow.KID] != null || W.actor(Burrow.ELDER) >= 0 || W.actor(Burrow.KID) >= 0) {
-            emptyBurrow(sl, d);
+        boolean kidGone = gone(d, Burrow.KID);
+        if (d.otters[Burrow.ELDER] != null || W.actor(Burrow.ELDER) >= 0 || kidGone && (d.otters[Burrow.KID] != null || W.actor(Burrow.KID) >= 0)) {
+            emptyBurrow(sl, d, kidGone);
         }
-        for (NutriaEntity o : sl.getEntities(Reg.NUTRIA, o -> o.role() == Burrow.ELDER || o.role() == Burrow.KID
+        for (NutriaEntity o : sl.getEntities(Reg.NUTRIA, o -> gone(d, o.role())
             || !Arrays.asList(d.otters).contains(o.getUUID()) && !o.getUUID().equals(d.pardo))) {
             o.stopRiding();
             o.discard();
+        }
+        for (BigotesEntity o : sl.getEntities(Reg.BIGOTES, o -> !o.getUUID().equals(d.boss))) {
+            o.discard(); // nunca dos abuelos
         }
         int e = W.actor(Burrow.MOTHER);
         if (e < 0 || !(sl.getEntity(W.uuid[e]) instanceof NutriaEntity n)) {
             return;
         }
-        int lie = (d.signs & RUMA_DEAD) != 0 ? 2 : 1;
+        // tras el deseo vuelve a estar viva (y en el epilogo, de pie junto al fuego)
+        boolean alive = d.restored;
+        int lie = alive ? 0 : (d.signs & RUMA_DEAD) != 0 ? 2 : 1;
         if (n.lying() != lie) {
             n.setLying(lie);
         }
-        n.busy = true;
+        n.busy = !alive;
     }
 
     /** La estela dorada: una cabeza de luz que cruza el cielo en STREAK_LEN ticks dejando polvo dorado (visible de lejos). */
@@ -2138,7 +2323,7 @@ public final class Story {
     }
 
     /** Indicador en la barra de accion (cada medio segundo): flecha relativa a donde miras y metros que quedan. */
-    private static void hint(ServerLevel sl, BlockPos target, String what) {
+    static void hint(ServerLevel sl, BlockPos target, String what) {
         for (ServerPlayer p : sl.players()) {
             double dx = target.getX() + 0.5 - p.getX(), dz = target.getZ() + 0.5 - p.getZ();
             float rel = Mth.wrapDegrees((float) Math.toDegrees(Math.atan2(-dx, dz)) - p.getYRot()); // 0 = delante, + = derecha
@@ -2178,7 +2363,7 @@ public final class Story {
         }
     }
 
-    private static ServerPlayer nearestPlayer(ServerLevel sl, Entity m) {
+    static ServerPlayer nearestPlayer(ServerLevel sl, Entity m) {
         ServerPlayer best = null;
         for (ServerPlayer p : sl.players()) {
             if (!p.isSpectator() && (best == null || p.distanceToSqr(m) < best.distanceToSqr(m))) {
@@ -2275,7 +2460,7 @@ public final class Story {
         return true;
     }
 
-    private static void cancelChore(ServerLevel sl, int e) {
+    static void cancelChore(ServerLevel sl, int e) {
         if (!W.has(e, StoryEcs.CHORE)) {
             return;
         }
@@ -2391,7 +2576,7 @@ public final class Story {
         m.setYBodyRot((float) (Mth.atan2(at.z - m.getZ(), at.x - m.getX()) * Mth.RAD_TO_DEG) - 90.0F);
     }
 
-    private static void busy(Mob m, boolean on) {
+    static void busy(Mob m, boolean on) {
         if (m instanceof NutriaEntity n) {
             n.busy = on;
         } else if (m instanceof MuchachaEntity g) {
@@ -2552,7 +2737,7 @@ public final class Story {
         }
     }
 
-    private static void give(ServerLevel sl, Burrow b, ItemStack stack) {
+    static void give(ServerLevel sl, Burrow b, ItemStack stack) {
         for (ServerPlayer p : sl.players()) {
             if (b.underground(p.blockPosition())) {
                 ItemStack it = stack.copy();
@@ -2570,7 +2755,7 @@ public final class Story {
         }
     }
 
-    private static void sound(ServerLevel sl, BlockPos pos, SoundEvent snd, float vol) {
+    static void sound(ServerLevel sl, BlockPos pos, SoundEvent snd, float vol) {
         sl.playSound(null, pos, snd, SoundSource.NEUTRAL, vol, 0.9F + sl.random.nextFloat() * 0.2F);
     }
 
@@ -2604,9 +2789,9 @@ public final class Story {
      * Crea (o repone) la entidad de un actor en 'at' y la enlaza con su fila del ECS y con BurrowData.
      * El UUID se apunta antes de que entre al mundo: onJoin solo deja pasar a los actores conocidos.
      */
-    private static Mob spawnActorAt(ServerLevel sl, BurrowData d, int role, Vec3 at) {
-        if (d.phase >= Phase.POD && (role == Burrow.ELDER || role == Burrow.KID)) {
-            return null; // el abuelo se ha llevado a Pipo: ya no estan en la madriguera
+    static Mob spawnActorAt(ServerLevel sl, BurrowData d, int role, Vec3 at) {
+        if (gone(d, role)) {
+            return null; // el abuelo (y, en el capitulo 5, Pipo) ya no estan en la madriguera
         }
         Mob m = role == Burrow.GIRL ? Reg.MUCHACHA.create(sl) : role == Burrow.IKER ? Reg.IKER.create(sl)
             : role == Burrow.ANSELMO ? Reg.ANSELMO.create(sl) : Reg.NUTRIA.create(sl);
@@ -2616,7 +2801,8 @@ public final class Story {
         if (m instanceof NutriaEntity n) {
             n.setRole(role);
             n.setLying(role == Burrow.KID && d.kidHidden ? (d.phase == Phase.STORM ? 2 : 1)
-                : role == Burrow.MOTHER && d.phase >= Phase.POD ? ((d.signs & RUMA_DEAD) != 0 ? 2 : 1) : 0);
+                : role == Burrow.MOTHER && d.phase >= Phase.POD && !d.restored ? ((d.signs & RUMA_DEAD) != 0 ? 2 : 1)
+                : role == Burrow.KID && d.phase >= Phase.NORTH6 && d.phase < Phase.FALL ? 2 : 0);
         }
         float yaw = d.burrow.fwd().getOpposite().toYRot();
         m.moveTo(at.x, at.y, at.z, yaw, 0.0F);
@@ -2646,8 +2832,8 @@ public final class Story {
         }
         if (human(role) && d.phase > Phase.RUINS) {
             chapter2Home(d, e);
-        } else if (!W.has(e, StoryEcs.HOME)) {
-            W.setHome(e, homeOf(d, role));
+        } else if (!W.has(e, StoryEcs.HOME) && !W.has(e, StoryEcs.FOLLOW)) {
+            otterBehaviour(d, e);
         }
         arrived(sl, d, role, m); // repuesta en su sitio: Nerea se vuelve a sentar, Pipo se acurruca si toca
         return m;
@@ -2655,7 +2841,7 @@ public final class Story {
 
     // ================================================================== utilidades
 
-    private static void door(ServerLevel sl, BlockPos pos, boolean open) {
+    static void door(ServerLevel sl, BlockPos pos, boolean open) {
         RoundDoorBlock.setOpen(sl, pos, open);
     }
 
@@ -2677,6 +2863,15 @@ public final class Story {
                 BlockPos panel = Coast.podPanel(Coast.pod(d));
                 sl.playSound(null, panel, Reg.RADIO_SND, SoundSource.BLOCKS, 1.0F, 0.75F);
                 sl.playSound(null, panel, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.BLOCKS, 1.0F, 0.6F);
+            }
+        } else if (who == Script.NACAR) {
+            msg = Component.literal(Script.NAMES[who]).withStyle(ChatFormatting.DARK_AQUA, ChatFormatting.BOLD)
+                .append(Component.literal(": " + text).withStyle(Style.EMPTY.withColor(ChatFormatting.AQUA).withBold(false).withItalic(true)));
+        } else if (who == Script.BOSS) {
+            msg = Component.literal(Script.NAMES[who]).withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD)
+                .append(Component.literal(": " + text).withStyle(ChatFormatting.YELLOW));
+            if (d.built() && Finale.boss(sl, d) instanceof BigotesEntity b) {
+                b.talk(Mth.clamp(text.length() * 2, 30, 110));
             }
         } else if (who == Script.VOICE) {
             msg = Component.literal(Script.NAMES[who] + ": ").withStyle(ChatFormatting.DARK_RED, ChatFormatting.ITALIC)
@@ -2734,7 +2929,7 @@ public final class Story {
         focus(m, to != null ? to : near != null ? near : sl.getNearestPlayer(m, 16), ticks);
     }
 
-    private static void focus(Mob m, Entity at, int ticks) {
+    static void focus(Mob m, Entity at, int ticks) {
         if (at == null) {
             return;
         }
@@ -2753,12 +2948,13 @@ public final class Story {
     public static void chatter(ServerLevel sl, NutriaEntity m, ServerPlayer p) {
         BurrowData d = BurrowData.get(p.server.overworld());
         int role = m.role();
-        if (role == Burrow.MOTHER && d.phase >= Phase.POD && (d.signs & RUMA_DEAD) != 0) {
+        if (role == Burrow.MOTHER && d.phase >= Phase.POD && !d.restored && (d.signs & RUMA_DEAD) != 0) {
             p.sendSystemMessage(Component.literal(Script.RUMA_GONE).withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC));
             return;
         }
         String[] pool = role == Burrow.PARDO ? Script.CHAT_PARDO
-            : role == Burrow.MOTHER && d.phase >= Phase.POD ? Script.CHAT_RUMA_5
+            : role == Burrow.MOTHER && d.phase >= Phase.POD && !d.restored ? Script.CHAT_RUMA_5
+            : d.phase == Phase.EPILOGUE ? Script.CHAT[role]
             : d.phase >= Phase.DAWN ? Script.CHAT_LATE[role] : d.phase >= Phase.INSIDE ? Script.CHAT[role] : Script.CHAT_EARLY[role];
         if (d.phase == Phase.AFTER) {
             pool = new String[]{"Shhh... (te pone una zarpa en los labios)"};
@@ -2814,7 +3010,7 @@ public final class Story {
             .append(Component.literal(pool[sl.random.nextInt(pool.length)]).withStyle(Style.EMPTY.withColor(ChatFormatting.AQUA).withBold(false).withItalic(true))));
     }
 
-    private static void title(ServerLevel sl, String title, String sub, ChatFormatting color) {
+    static void title(ServerLevel sl, String title, String sub, ChatFormatting color) {
         for (ServerPlayer p : sl.players()) {
             p.connection.send(new ClientboundSetTitlesAnimationPacket(20, 80, 30));
             p.connection.send(new ClientboundSetSubtitleTextPacket(Component.literal(sub).withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC)));
