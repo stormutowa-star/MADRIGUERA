@@ -1517,6 +1517,8 @@ public final class Story {
             Finale.sceneSystem(sl, d);
         } else if (d.phase == Phase.DUEL) {
             Duel.tick(sl, d);
+        } else if (d.phase == Phase.EPILOGUE) {
+            Finale.epilogueActors(sl, d, false);
         } else if (d.phase == Phase.SPHERES) {
             Finale.spheresTrigger(sl, d);
         } else if (d.phase == Phase.END4 && d.simaY != Integer.MIN_VALUE && d.faroY != Integer.MIN_VALUE) {
@@ -1662,7 +1664,7 @@ public final class Story {
     }
 
     /** Sentarse en un taburete o sillon: un asiento invisible encima (se guarda con quien lleva). */
-    private static void sit(ServerLevel sl, Mob m, BlockPos stool) {
+    static void sit(ServerLevel sl, Mob m, BlockPos stool) {
         var st = sl.getBlockState(stool);
         if (st.getBlock() instanceof com.madriguera.block.SeatBlock && !SeatEntity.isTaken(sl, stool)) {
             SeatEntity seat = SeatEntity.at(sl, stool.getX() + 0.5, stool.getY() + 0.56, stool.getZ() + 0.5,

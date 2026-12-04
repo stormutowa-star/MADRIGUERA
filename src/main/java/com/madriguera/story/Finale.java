@@ -926,11 +926,7 @@ final class Finale {
         d.anselmoHome = b.at(8, -3, 0);
         d.ikerHome = b.at(6, 1, 0);
         d.setDirty();
-        Story.placeActor(sl, d, Burrow.GIRL, Vec3.atBottomCenterOf(d.girlHome));
-        Story.placeActor(sl, d, Burrow.ANSELMO, Vec3.atBottomCenterOf(d.anselmoHome));
-        Story.placeActor(sl, d, Burrow.IKER, Vec3.atBottomCenterOf(d.ikerHome));
-        Story.placeActor(sl, d, Burrow.PARDO, Vec3.atBottomCenterOf(pardoHome(d)));
-        Story.placeActor(sl, d, Burrow.KID, Vec3.atBottomCenterOf(b.home(Burrow.KID)));
+        epilogueActors(sl, d, true);
         Story.placeActor(sl, d, Burrow.MOTHER, Vec3.atBottomCenterOf(b.home(Burrow.MOTHER)));
         if (actor(sl, Burrow.MOTHER) instanceof NutriaEntity ruma) {
             ruma.setLying(0);
@@ -941,6 +937,56 @@ final class Finale {
         }
         Story.title(sl, "Unos días después", "La Madriguera", ChatFormatting.GOLD);
         Story.syncAll(sl, d);
+    }
+
+    /** El sillon junto al fuego (pared izquierda): el de Anselmo en el epilogo. */
+    private static BlockPos anselmoChair(Burrow b) {
+        return b.at(9, -3, 0);
+    }
+
+    private static BlockPos epilogueHome(BurrowData d, int role) {
+        Burrow b = d.burrow;
+        return switch (role) {
+            case Burrow.GIRL -> b.home(Burrow.GIRL);
+            case Burrow.ANSELMO -> b.at(8, -3, 0);
+            case Burrow.IKER -> b.at(6, 1, 0);
+            case Burrow.PARDO -> pardoHome(d);
+            default -> b.home(Burrow.KID);
+        };
+    }
+
+    /**
+     * Todos en la madriguera: Nerea, Anselmo, Iker, Lia y Pipo. No se les trae desde la torre (moverlos 330 bloques a un
+     * sitio que aun carga los perdia): se crean ahi mismo y el de la torre, si sigue cargado, se quita. Cada segundo, si falta
+     * alguien o se ha quedado lejos de su sitio, aparece en el; y Anselmo, sentado en el sillon junto al fuego.
+     * force = al empezar el epilogo (todos nuevos).
+     */
+    static void epilogueActors(ServerLevel sl, BurrowData d, boolean force) {
+        if (!force && sl.getGameTime() % 20 != 0) {
+            return;
+        }
+        Burrow b = d.burrow;
+        for (int role : new int[]{Burrow.GIRL, Burrow.ANSELMO, Burrow.IKER, Burrow.PARDO, Burrow.KID}) {
+            BlockPos home = epilogueHome(d, role);
+            if (!force && !sl.areEntitiesLoaded(net.minecraft.world.level.ChunkPos.asLong(home))) {
+                continue; // su chunk aun no ha cargado sus entidades: igual ya esta ahi
+            }
+            Mob m = actor(sl, role);
+            if (force || m == null || m.distanceToSqr(Vec3.atBottomCenterOf(home)) > 16 * 16) {
+                if (m != null) {
+                    m.stopRiding();
+                    m.discard();
+                }
+                Story.spawnActorAt(sl, d, role, Vec3.atBottomCenterOf(home));
+            }
+        }
+        Mob a = actor(sl, Burrow.ANSELMO);
+        if (a != null && !(a.getVehicle() instanceof com.madriguera.entity.SeatEntity) && a.blockPosition().closerThan(anselmoChair(b), 3.0)) {
+            Story.sit(sl, a, anselmoChair(b));
+        }
+        if (actor(sl, Burrow.KID) instanceof NutriaEntity pipo && d.t < Script.lastAt(Phase.EPILOGUE, Script.PIPO_SLEEP) && pipo.lying() != 0) {
+            pipo.setLying(0);
+        }
     }
 
     /** El techo del salon remendado (tablas, tierra y cesped encima), la fogata otra vez y la manta de Pipo en su sitio. */
